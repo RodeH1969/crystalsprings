@@ -104,7 +104,8 @@
     <canvas id="cert" width="1000" height="700"></canvas>
     <button class="btn red" id="b-save">Save certificate</button>
     <button class="btn hide" id="b-share">Share certificate</button>
-    <div class="card"><h2>Leaderboard</h2><div id="board"></div></div>
+    <div class="card"><h2>Today</h2><div id="board"></div></div>
+    <div class="card"><h2>This week</h2><div id="week"></div></div>
     <p class="count" style="justify-content:center">Back tomorrow for the next episode.</p>
     <button class="link" id="b-out2">Sign out</button>
   </div>
@@ -223,6 +224,13 @@ async function results() {
     d.innerHTML = '<span class="rk">' + (i + 1) + '</span><span class="nm"></span><span class="sc">' + p.score + '/5</span><span class="tm">' + fmt(p.totalMs) + '</span>';
     d.querySelector('.nm').textContent = p.name;
     box.appendChild(d);
+  });
+  const wb = $('week'); wb.innerHTML = '';
+  r.week.forEach((p, i) => {
+    const d = document.createElement('div'); d.className = 'row' + (p.me ? ' me' : '');
+    d.innerHTML = '<span class="rk">' + (i + 1) + '</span><span class="nm"></span><span class="sc">' + p.score + '</span><span class="tm">' + fmt(p.totalMs) + '</span>';
+    d.querySelector('.nm').textContent = p.name + (p.days > 1 ? ' (' + p.days + ' days)' : '');
+    wb.appendChild(d);
   });
   drawCert(r);
   show('s-res');
