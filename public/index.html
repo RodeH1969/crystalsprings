@@ -146,8 +146,10 @@ async function home() {
     : left ? 'Watch the episode all the way through, then the quiz starts straight away. Catch up on any you’ve missed this week, until Friday.'
     : 'You’re all caught up.';
   const box = $('eps'); box.innerHTML = '';
+  let lastWeek = 0;
   today.episodes.forEach(e => {
     if (today.weekend && e.state !== 'done') return;
+    if (e.week !== lastWeek) { lastWeek = e.week; const w = document.createElement('p'); w.className = 'count'; w.textContent = 'Week ' + e.week; box.appendChild(w); }
     const c = document.createElement('div'); c.className = 'card';
     const t = document.createElement('h2'); t.textContent = 'Episode ' + e.id;
     const p = document.createElement('p');

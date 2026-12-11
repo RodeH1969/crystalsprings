@@ -150,8 +150,9 @@ app.get('/api/crystal/today', requireCrystal, cqWrap(async (req, res) => {
   const episodes = cqPlayable(req).map(q => {
     const a = list.find(x => x.quiz_id === q.id);
     const state = !a ? 'new' : a.finished_at ? 'done' : a.started_at ? 'playing' : 'new';
-    return { id: q.id, launch: q.launch, state, score: a && a.finished_at ? a.score : null, total: q.questions.length };
-  }).reverse();
+    const week = Math.round((new Date(cqMonday(q.launch) + 'T12:00:00Z') - new Date(cqMonday(crystalQuizzes[0].launch) + 'T12:00:00Z')) / 604800000) + 1;
+    return { id: q.id, launch: q.launch, week, state, score: a && a.finished_at ? a.score : null, total: q.questions.length };
+  });
   const nxt = crystalQuizzes.find(q => q.launch > cqToday());
   const teaser = nxt && fs.existsSync(cqTeaserFile(nxt.id)) ? { id: nxt.id, launch: nxt.launch } : null;
   res.json({ episodes, teaser, nextLaunch: nxt ? nxt.launch : null, admin: !!req.crystalUser.admin, weekend: cqWeekend() && !req.crystalUser.admin });
