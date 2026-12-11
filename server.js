@@ -185,7 +185,7 @@ app.post('/api/crystal/answer', requireCrystal, cqWrap(async (req, res) => {
   if (!att.q_shown_at || Number(req.body && req.body.index) !== att.q_index) return res.status(409).json({ error: 'Out of step.' });
   const elapsed = Date.now() - new Date(att.q_shown_at).getTime();
   const c = Number(req.body.choice);
-  const valid = Number.isInteger(c) && c >= 0 && c <= 3 && elapsed <= CQ_MS + CQ_GRACE;
+  const valid = Number.isInteger(c) && c >= 0 && c < quiz.questions[att.q_index].options.length && elapsed <= CQ_MS + CQ_GRACE;
   att.answers = att.answers.concat([{ c: valid ? c : null, ms: Math.min(elapsed, CQ_MS) }]);
   att.q_index += 1; att.q_shown_at = null;
   if (att.q_index >= quiz.questions.length) { await cqFinish(att, quiz); return res.json({ done: true }); }

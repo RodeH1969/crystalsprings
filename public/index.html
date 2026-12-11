@@ -42,7 +42,7 @@
   .bar i { display: block; height: 100%; width: 100%; background: #43a047; }
   .bar i.low { background: var(--red); }
   .count { display: flex; justify-content: space-between; align-items: center; color: #fff; font-weight: 900; text-shadow: 2px 2px 0 var(--ink); margin: 0 2px 8px; font-size: 18px; }
-  .scn { font-size: 15px !important; }
+  .scn { font-size: 15px !important; white-space: pre-line; }
   canvas { width: 100%; height: auto; border: 4px solid var(--ink); border-radius: 10px; box-shadow: 6px 6px 0 var(--ink); background: #fff; margin-bottom: 18px; display: block; }
   .row { display: flex; align-items: center; gap: 8px; padding: 8px 4px; border-bottom: 2px dashed #c9b88f; font-size: 16px; }
   .row:last-child { border: 0; }
@@ -87,7 +87,7 @@
   </div>
 
   <div id="s-scn" class="hide">
-    <div class="card"><h2>The scenario</h2><p id="scn-t"></p></div>
+    <div class="card"><h2>The scenario</h2><p id="scn-t" style="white-space:pre-line"></p></div>
     <p class="count" style="justify-content:center">5 questions. 20 seconds each.</p>
     <button class="btn red" id="b-q1">Start question 1</button>
   </div>
@@ -183,7 +183,7 @@ async function question() {
   const box = $('q-opts'); box.innerHTML = '';
   q.options.forEach((t, i) => {
     const b = document.createElement('button');
-    b.className = 'btn opt'; b.innerHTML = '<b>' + 'ABCD'[i] + ')</b> ';
+    b.className = 'btn opt'; b.innerHTML = '<b>' + 'ABCDE'[i] + ')</b> ';
     b.appendChild(document.createTextNode(t));
     b.onclick = () => submit(i, b);
     box.appendChild(b);
