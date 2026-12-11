@@ -193,18 +193,15 @@ app.post('/api/crystal/answer', requireCrystal, cqWrap(async (req, res) => {
   res.json({ done: false });
 }));
 
-app.get('/api/crystal/result', requireCrystal, cqWrap(async (req, res) => {
-  const att = await cqAttempt(req);
-  if (!att || !att.finished_at) return res.status(409).json({ error: 'Finish the quiz first.' });
-  const { data, error } = await cqTable().select('name,score,total_ms').eq('day', att.day).not('finished_at', 'is', null)
+async function cqBoards(day, me) {
+  const { data, error } = await cqTable().select('name,score,total_ms').eq('day', day).not('finished_at', 'is', null)
     .order('score', { ascending: false }).order('total_ms', { ascending: true }).limit(100);
   if (error) throw error;
-  const me = req.crystalUser.name.toLowerCase();
   // Week = Monday to Sunday (Brisbane). Totals of correct answers, then fastest total time.
-  const d = new Date(att.day + 'T12:00:00Z');
+  const d = new Date(day + 'T12:00:00Z');
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   const monday = d.toISOString().slice(0, 10);
-  const wk = await cqTable().select('name,name_key,score,total_ms').gte('day', monday).lte('day', att.day).not('finished_at', 'is', null).limit(5000);
+  const wk = await cqTable().select('name,name_key,score,total_ms').gte('day', monday).lte('day', day).not('finished_at', 'is', null).limit(5000);
   if (wk.error) throw wk.error;
   const tot = {};
   for (const r of wk.data) {
@@ -213,9 +210,20 @@ app.get('/api/crystal/result', requireCrystal, cqWrap(async (req, res) => {
   }
   const week = Object.keys(tot).map(k => ({ ...tot[k], me: k === me }))
     .sort((a, b) => b.score - a.score || a.totalMs - b.totalMs).slice(0, 100);
-  res.json({ name: att.name, day: att.day, score: att.score, total: 5, totalMs: att.total_ms,
-    board: data.map(r => ({ name: r.name, score: r.score, totalMs: r.total_ms, me: r.name.toLowerCase() === me })), week });
+  return { board: data.map(r => ({ name: r.name, score: r.score, totalMs: r.total_ms, me: r.name.toLowerCase() === me })), week };
+}
+
+app.get('/api/crystal/board', requireCrystal, cqWrap(async (req, res) => {
+  res.json(await cqBoards(cqToday(), req.crystalUser.name.toLowerCase()));
 }));
+
+app.get('/api/crystal/result', requireCrystal, cqWrap(async (req, res) => {
+  const att = await cqAttempt(req);
+  if (!att || !att.finished_at) return res.status(409).json({ error: 'Finish the quiz first.' });
+  const b = await cqBoards(att.day, req.crystalUser.name.toLowerCase());
+  res.json({ name: att.name, day: att.day, score: att.score, total: 5, totalMs: att.total_ms, ...b });
+}));
+
 
 
 const PORT = process.env.PORT || 3000;

@@ -104,17 +104,18 @@
     <canvas id="cert" width="1000" height="700"></canvas>
     <button class="btn red" id="b-save">Save certificate</button>
     <button class="btn hide" id="b-share">Share certificate</button>
-    <div class="card"><h2>Today</h2><div id="board"></div></div>
-    <div class="card"><h2>This week</h2><div id="week"></div></div>
+    
     <p class="count" style="justify-content:center">Back tomorrow for the next episode.</p>
     <button class="link" id="b-out2">Sign out</button>
   </div>
 </div>
 
+<div class="wrap hide" id="boards" style="padding-top:0"><div class="card"><h2>Today</h2><div id="board"><p>Nobody has finished yet.</p></div></div>
+  <div class="card"><h2>This week</h2><div id="week"><p>Nobody has finished yet.</p></div></div></div>
 <script>
 const $ = id => document.getElementById(id);
 const SCREENS = ['s-login', 's-home', 's-video', 's-scn', 's-q', 's-res'];
-const show = id => { SCREENS.forEach(s => $(s).classList.toggle('hide', s !== id)); $('err').classList.add('hide'); window.scrollTo(0, 0); };
+const show = id => { SCREENS.forEach(s => $(s).classList.toggle('hide', s !== id)); $('boards').classList.toggle('hide', id !== 's-home' && id !== 's-res'); $('err').classList.add('hide'); window.scrollTo(0, 0); };
 const err = m => { $('err').textContent = m; $('err').classList.remove('hide'); window.scrollTo(0, 0); };
 async function api(url, body) {
   const r = await fetch(url, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -132,7 +133,7 @@ async function home() {
   $('hi').textContent = 'G’day, ' + me;
   if (today.state === 'playing') { $('home-p').textContent = 'You’re part way through today’s quiz. The clock is still running on your current question.'; $('b-go').textContent = 'Carry on'; }
   else { $('home-p').textContent = 'Today’s episode is ready. Watch it all the way through, then the quiz starts straight away. One go per day.'; $('b-go').textContent = 'Watch today’s episode'; }
-  show('s-home');
+  show('s-home'); loadBoards();
 }
 
 $('b-go').onclick = async () => {
@@ -215,23 +216,25 @@ async function submit(choice, btn) {
 }
 
 // ---- Results, certificate, leaderboard ----
+function renderBoards(r) {
+  const fmt = ms => (ms / 1000).toFixed(1) + 's';
+  const fill = (id, list, f) => {
+    const box = $(id); box.innerHTML = '';
+    if (!list.length) { box.innerHTML = '<p>Nobody has finished yet.</p>'; return; }
+    list.forEach((p, i) => {
+      const d = document.createElement('div'); d.className = 'row' + (p.me ? ' me' : '');
+      d.innerHTML = '<span class="rk">' + (i + 1) + '</span><span class="nm"></span><span class="sc">' + f(p) + '</span><span class="tm">' + fmt(p.totalMs) + '</span>';
+      d.querySelector('.nm').textContent = p.name + (p.days > 1 ? ' (' + p.days + ' days)' : '');
+      box.appendChild(d);
+    });
+  };
+  fill('board', r.board, p => p.score + '/5');
+  fill('week', r.week, p => p.score);
+}
+async function loadBoards() { try { renderBoards(await api('/api/crystal/board')); } catch (_) {} }
 async function results() {
   const r = await api('/api/crystal/result');
-  const fmt = ms => (ms / 1000).toFixed(1) + 's';
-  const box = $('board'); box.innerHTML = '';
-  r.board.forEach((p, i) => {
-    const d = document.createElement('div'); d.className = 'row' + (p.me ? ' me' : '');
-    d.innerHTML = '<span class="rk">' + (i + 1) + '</span><span class="nm"></span><span class="sc">' + p.score + '/5</span><span class="tm">' + fmt(p.totalMs) + '</span>';
-    d.querySelector('.nm').textContent = p.name;
-    box.appendChild(d);
-  });
-  const wb = $('week'); wb.innerHTML = '';
-  r.week.forEach((p, i) => {
-    const d = document.createElement('div'); d.className = 'row' + (p.me ? ' me' : '');
-    d.innerHTML = '<span class="rk">' + (i + 1) + '</span><span class="nm"></span><span class="sc">' + p.score + '</span><span class="tm">' + fmt(p.totalMs) + '</span>';
-    d.querySelector('.nm').textContent = p.name + (p.days > 1 ? ' (' + p.days + ' days)' : '');
-    wb.appendChild(d);
-  });
+  renderBoards(r);
   drawCert(r);
   show('s-res');
 }
