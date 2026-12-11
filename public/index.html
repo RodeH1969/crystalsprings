@@ -75,7 +75,7 @@
       <h2 id="hi"></h2>
       <p id="home-p"></p>
     </div>
-    <button class="btn red" id="b-go"></button>
+    <div id="eps"></div>
     <button class="link" id="b-out">Sign out</button>
   </div>
 
@@ -105,13 +105,14 @@
     <button class="btn red" id="b-save">Save certificate</button>
     <button class="btn hide" id="b-share">Share certificate</button>
     <button class="btn" id="b-copy">Copy my result</button>
+    <button class="btn" id="b-home">Back to episodes</button>
     
     <p class="count" style="justify-content:center">Back tomorrow for the next episode.</p>
     <button class="link" id="b-out2">Sign out</button>
   </div>
 </div>
 
-<div class="wrap hide" id="boards" style="padding-top:0"><div class="card"><h2>Today</h2><div id="board"><p>Nobody has finished yet.</p></div></div>
+<div class="wrap hide" id="boards" style="padding-top:0"><div class="card hide" id="teaser"><h2 id="tz-h"></h2><img id="tz-i" alt="" style="width:100%;display:block;border:3px solid #111;border-radius:8px"></div><div class="card"><h2>Today</h2><div id="board"><p>Nobody has finished yet.</p></div></div>
   <div class="card"><h2>This week</h2><div id="week"><p>Nobody has finished yet.</p></div></div></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -126,25 +127,44 @@ async function api(url, body) {
 }
 let me = '', today = null;
 
+let teaserInfo = null;
+function renderTeaser() {
+  const t = teaserInfo, box = $('teaser');
+  if (!t) return box.classList.add('hide');
+  $('tz-h').textContent = 'Coming ' + new Date(t.launch + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long' });
+  $('tz-i').src = '/api/crystal/teaser/' + t.id;
+  box.classList.remove('hide');
+}
 async function home() {
   today = await api('/api/crystal/today');
-  if (!today.quiz) { $('hi').textContent = 'G’day, ' + me; $('home-p').textContent = 'Nothing on today. Back soon.'; $('b-go').classList.add('hide'); return show('s-home'); }
-  if (today.state === 'done') return results();
-  $('b-go').classList.remove('hide');
+  teaserInfo = today.teaser; renderTeaser();
   $('hi').textContent = 'G’day, ' + me;
-  if (today.state === 'playing') { $('home-p').textContent = 'You’re part way through today’s quiz. The clock is still running on your current question.'; $('b-go').textContent = 'Carry on'; }
-  else { $('home-p').textContent = 'Today’s episode is ready. Watch it all the way through, then the quiz starts straight away. One go per day.'; $('b-go').textContent = 'Watch today’s episode'; }
+  const left = today.episodes.filter(e => e.state !== 'done').length;
+  $('home-p').textContent = !today.episodes.length ? 'Nothing on yet. Back soon.'
+    : today.admin ? 'Demo mode. Every episode, replay any time. You’re kept off the leaderboards.'
+    : left ? 'Watch the episode all the way through, then the quiz starts straight away. Catch up on any you’ve missed this week.'
+    : 'You’re all caught up.';
+  const box = $('eps'); box.innerHTML = '';
+  today.episodes.forEach(e => {
+    const c = document.createElement('div'); c.className = 'card';
+    const t = document.createElement('h2'); t.textContent = 'Episode ' + e.id;
+    const p = document.createElement('p');
+    p.textContent = new Date(e.launch + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' }) + (e.state === 'done' ? ' · you scored ' + e.score + '/' + e.total : '');
+    c.appendChild(t); c.appendChild(p);
+    const add = (label, red, fn) => {
+      const b = document.createElement('button'); b.className = 'btn' + (red ? ' red' : ''); b.style.marginBottom = '10px'; b.textContent = label;
+      b.onclick = async () => { b.disabled = true; try { await fn(); } catch (x) { err(x.message); } b.disabled = false; };
+      c.appendChild(b);
+    };
+    if (e.state === 'done') { add('See result', false, () => results(e.id)); if (today.admin) add('Play again', true, () => watch(e.id)); }
+    else if (e.state === 'playing') add('Carry on', true, () => question());
+    else add('Watch episode', true, () => watch(e.id));
+    box.appendChild(c);
+  });
   show('s-home'); loadBoards();
 }
-
-$('b-go').onclick = async () => {
-  $('b-go').disabled = true;
-  try {
-    if (today.state === 'playing') { await question(); }
-    else { await api('/api/crystal/watch', {}); playVideo(); }
-  } catch (e) { err(e.message); }
-  $('b-go').disabled = false;
-};
+async function watch(id) { await api('/api/crystal/watch', { quizId: id }); playVideo(); }
+$('b-home').onclick = async () => { try { await home(); } catch (e) { err(e.message); } };
 
 // ---- Video: no controls, no skipping ----
 function playVideo() {
@@ -225,7 +245,7 @@ function renderBoards(r) {
     list.forEach((p, i) => {
       const d = document.createElement('div'); d.className = 'row' + (p.me ? ' me' : '');
       d.innerHTML = '<span class="rk">' + (i + 1) + '</span><span class="nm"></span><span class="sc">' + f(p) + '</span><span class="tm">' + fmt(p.totalMs) + '</span>';
-      d.querySelector('.nm').textContent = p.name + (p.days > 1 ? ' (' + p.days + ' days)' : '');
+      d.querySelector('.nm').textContent = p.name + (p.days > 1 ? ' (' + p.days + ' eps)' : '');
       box.appendChild(d);
     });
   };
@@ -234,11 +254,12 @@ function renderBoards(r) {
 }
 async function loadBoards() { try { renderBoards(await api('/api/crystal/board')); } catch (_) {} }
 let lastRes = null;
-async function results() {
-  const r = await api('/api/crystal/result');
+async function results(quizId) {
+  const r = await api('/api/crystal/result' + (quizId ? '?quiz=' + quizId : ''));
   lastRes = r;
   renderBoards(r);
   drawCert(r);
+  renderTeaser();
   show('s-res');
 }
 function drawCert(r) {
@@ -267,7 +288,7 @@ function drawCert(r) {
   while (x.measureText(r.name).width > W - 200 && size > 30) { size -= 4; x.font = '900 ' + size + 'px Impact, "Arial Black", sans-serif'; }
   outlined(r.name, W / 2, 360, size, '#fff');
   x.fillStyle = '#111'; x.font = '600 26px "Trebuchet MS", Arial, sans-serif';
-  x.fillText('completed today’s quiz and scored', W / 2, 425);
+  x.fillText('completed the quiz and scored', W / 2, 425);
   outlined(r.score + ' / ' + r.total, W / 2, 520, 100, '#e53935');
   const d = new Date(r.day + 'T12:00:00');
   x.fillStyle = '#111'; x.font = '700 26px "Trebuchet MS", Arial, sans-serif';
