@@ -13,56 +13,56 @@ module.exports = [
         "q": "Under the Body Corporate and Community Management (Standard Module) Regulation 2020, what is the legal status of the incoming nominee’s candidacy when the EGM opens and they owe unpaid quarterly levies?",
         "options": [
           "They remain eligible to be elected, provided they sign a statutory undertaking to pay the arrears within 7 days of the meeting.",
-          "They are ineligible to be chosen as a voting member of the committee because they owe a body corporate debt at the time the committee is chosen.",
           "They are eligible to hold the position, but their committee voting rights are suspended until the arrears are cleared.",
+          "They are ineligible to be chosen as a voting member of the committee because they owe a body corporate debt at the time the committee is chosen.",
           "Their eligibility depends on whether the unpaid levies exceed 30 days overdue.",
           "They remain eligible as long as the majority of lot owners at the EGM pass a procedural motion waiving the debt restriction."
         ],
-        "correct": 1
+        "correct": 2
       },
       {
         "q": "Assuming the incoming nominee does not clear their levy debt before the motions are decided, what is the procedural outcome for the two motions on the EGM agenda?",
         "options": [
           "Both motions are automatically ruled out of order by the Chairperson because they are legally linked.",
-          "The motion to remove the existing committee member can still be validly passed by ordinary resolution, while the nominee is ineligible to be appointed to the resulting vacancy.",
           "Both motions proceed to a vote, and if carried, the nominee takes office immediately with a 14-day grace period to pay.",
           "The EGM must be adjourned for 21 days so the nominee can rectify their financial status.",
-          "The motion to appoint the nominee passes, and the runner-up from the previous AGM automatically takes the position instead."
+          "The motion to appoint the nominee passes, and the runner-up from the previous AGM automatically takes the position instead.",
+          "The motion to remove the existing committee member can still be validly passed by ordinary resolution, while the nominee is ineligible to be appointed to the resulting vacancy."
         ],
-        "correct": 1
+        "correct": 4
       },
       {
         "q": "Because the incoming nominee is unfinancial at the time of the EGM, how does this affect their own personal right to participate and vote on the removal motion?",
         "options": [
+          "They may attend the EGM, but they are prohibited from voting on the removal motion and on choosing a committee member.",
           "They are barred from entering the meeting room or participating in any discussion.",
           "They may attend the EGM, speak on the motions, and cast a valid vote on the removal motion since it is an ordinary resolution.",
-          "They may attend the EGM, but they are prohibited from voting on the removal motion and on choosing a committee member.",
           "They lose their right to vote personally, but they can still submit a valid voting paper if it was posted before the levy due date.",
           "They can vote on the removal motion only if they hold a valid proxy from a financial lot owner."
         ],
-        "correct": 2
+        "correct": 0
       },
       {
         "q": "If the nominee realizes their quarterly levy is unpaid just after the EGM opens, how can they restore their eligibility to be elected before the vote takes place?",
         "options": [
           "They cannot restore eligibility; financial status is strictly locked at the close of nominations prior to the EGM notice being issued.",
-          "They must pay the full body corporate debt (including any accrued penalty interest or recovery costs) in cleared funds before the committee member is chosen.",
           "They can lodge a formal dispute with the Body Corporate Manager, which temporarily suspends the debt for the duration of the meeting.",
           "They can transfer their nomination to their spouse, who remains eligible regardless of the lot’s levy arrears.",
+          "They must pay the full body corporate debt (including any accrued penalty interest or recovery costs) in cleared funds before the committee member is chosen.",
           "Paying 50% of the overdue levy at the meeting is sufficient to restore good financial standing under the Standard Module."
         ],
-        "correct": 1
+        "correct": 3
       },
       {
         "q": "If the removal motion passes and the unfinancial nominee is ruled ineligible, leaving a vacant position on the committee (which still maintains a quorum), how is that vacancy filled under the Standard Module?",
         "options": [
           "The Body Corporate Manager automatically assumes the vacant committee seat until the next AGM.",
-          "The body corporate must immediately call another EGM within 28 days to elect a financial owner.",
           "The remaining committee members may appoint an eligible person to fill the casual vacancy until the next AGM, or call a general meeting to elect someone.",
+          "The body corporate must immediately call another EGM within 28 days to elect a financial owner.",
           "The removed committee member is automatically reinstated until an eligible replacement is found.",
           "The seat must remain empty until the next Annual General Meeting, as casual vacancies cannot be filled mid-year."
         ],
-        "correct": 2
+        "correct": 1
       }
     ]
   },

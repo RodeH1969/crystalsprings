@@ -85,7 +85,7 @@ app.post('/api/crystal/logout', (req, res) => { res.clearCookie(CRYSTAL_COOKIE, 
 // ---------------------------------------------------------------------------
 const fs = require('fs');
 const crystalQuizzes = require('./data/crystalQuizzes').slice().sort((a, b) => (a.launch < b.launch ? -1 : 1));
-const CQ_MS = 20000, CQ_GRACE = 1500;
+const CQ_MS = 30000, CQ_GRACE = 1500;
 const cqToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
 const cqMonday = day => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 // Playing runs Monday to Friday (Brisbane). Weekends are closed; results and boards stay viewable.
@@ -228,11 +228,13 @@ app.post('/api/crystal/answer', requireCrystal, cqWrap(async (req, res) => {
   const elapsed = Date.now() - new Date(att.q_shown_at).getTime();
   const c = Number(req.body.choice);
   const valid = Number.isInteger(c) && c >= 0 && c < quiz.questions[att.q_index].options.length && elapsed <= CQ_MS + CQ_GRACE;
+  const right = quiz.questions[att.q_index].correct; // shown after each answer so people learn
   att.answers = att.answers.concat([{ c: valid ? c : null, ms: Math.min(elapsed, CQ_MS) }]);
   att.q_index += 1; att.q_shown_at = null;
-  if (att.q_index >= quiz.questions.length) { await cqFinish(att, quiz); return res.json({ done: true }); }
+  const fb = { right, picked: valid ? c : null };
+  if (att.q_index >= quiz.questions.length) { await cqFinish(att, quiz); return res.json({ done: true, ...fb }); }
   await cqSave(att.id, { answers: att.answers, q_index: att.q_index, q_shown_at: null });
-  res.json({ done: false });
+  res.json({ done: false, ...fb });
 }));
 
 // Daily board = the newest quiz. Week board = everything launched since Monday, summed.

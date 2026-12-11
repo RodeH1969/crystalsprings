@@ -51,6 +51,25 @@
   .row .sc { font-weight: 900; }
   .row .tm { width: 52px; text-align: right; color: #555; font-size: 14px; }
   .row.me { background: var(--yel); border-radius: 8px; border-bottom-color: transparent; }
+  .timer { position: sticky; top: 0; z-index: 10; background: var(--cream); border: 4px solid var(--ink); border-radius: 14px; box-shadow: 0 5px 0 var(--ink); padding: 8px 12px 6px; margin-bottom: 16px; }
+  .timer .trow { display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 17px; margin-bottom: 4px; }
+  .timer .tnum { font-family: Impact, "Arial Black", sans-serif; font-size: 44px; line-height: 1; color: #2e7d32; min-width: 80px; text-align: right; }
+  .timer .bar { height: 18px; margin: 0; }
+  .timer.warn .tnum { color: #ef6c00; }
+  .timer.warn .bar i { background: #fb8c00; }
+  .timer.low { background: #ffe0dd; animation: pulse .6s infinite alternate; }
+  .timer.low .tnum { color: var(--red); }
+  .timer.low .bar i { background: var(--red); }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.03); } }
+  .opt.dim { opacity: .45; }
+  .opt.ok { background: #43a047; color: #fff; border-color: #1b5e20; box-shadow: 0 6px 0 #1b5e20; }
+  .opt.ok b { color: #fff; }
+  .opt.bad { background: var(--red); color: #fff; }
+  .opt.bad b { color: #fff; }
+  .opt.reveal { background: #c8f0cb; outline: 6px solid #2e7d32; outline-offset: -2px; opacity: 1; }
+  .fb { font-weight: 900; font-size: 19px; padding: 10px 12px; border: 4px solid var(--ink); border-radius: 10px; margin: 0 0 14px; }
+  .fb.good { background: #c8f0cb; }
+  .fb.wrong { background: #ffd9d6; }
 </style>
 </head>
 <body>
@@ -88,16 +107,20 @@
 
   <div id="s-scn" class="hide">
     <div class="card"><h2>The scenario</h2><p id="scn-t" style="white-space:pre-line"></p></div>
-    <p class="count" style="justify-content:center">5 questions. 20 seconds each.</p>
+    <p class="count" style="justify-content:center">5 questions. 30 seconds each.</p>
     <button class="btn red" id="b-q1">Start question 1</button>
   </div>
 
   <div id="s-q" class="hide">
-    <div class="count"><span id="q-n"></span><span id="q-s"></span></div>
-    <div class="bar"><i id="q-bar"></i></div>
+    <div class="timer" id="timer">
+      <div class="trow"><span id="q-n"></span><span id="q-s" class="tnum"></span></div>
+      <div class="bar"><i id="q-bar"></i></div>
+    </div>
     <div class="card"><p class="scn" id="q-scn"></p></div>
     <div class="card"><h2 id="q-q" style="text-transform:none;font-family:inherit;font-size:19px"></h2></div>
     <div id="q-opts"></div>
+    <p class="fb hide" id="q-fb"></p>
+    <button class="btn red hide" id="b-next"></button>
   </div>
 
   <div id="s-res" class="hide">
@@ -207,6 +230,7 @@ async function question() {
   $('q-n').textContent = 'Question ' + (q.index + 1) + ' of ' + q.total;
   $('q-scn').textContent = q.scenario;
   $('q-q').textContent = q.q;
+  $('q-fb').classList.add('hide'); $('b-next').classList.add('hide');
   const box = $('q-opts'); box.innerHTML = '';
   q.options.forEach((t, i) => {
     const b = document.createElement('button');
@@ -220,8 +244,8 @@ async function question() {
   clearInterval(timer);
   const tick = () => {
     const left = Math.max(0, end - performance.now());
-    $('q-bar').style.width = (left / 200) + '%';
-    $('q-bar').classList.toggle('low', left < 6000);
+    $('q-bar').style.width = (left / 300) + '%';
+    $('timer').className = 'timer' + (left <= 5000 ? ' low' : left <= 10000 ? ' warn' : '');
     $('q-s').textContent = Math.ceil(left / 1000) + 's';
     if (left <= 0) { clearInterval(timer); submit(-1, null); }
   };
@@ -230,13 +254,22 @@ async function question() {
 let sending = false;
 async function submit(choice, btn) {
   if (sending) return; sending = true; clearInterval(timer);
-  document.querySelectorAll('#q-opts .btn').forEach(b => b.disabled = true);
-  if (btn) btn.classList.add('sel');
+  const bs = [...document.querySelectorAll('#q-opts .btn')]; bs.forEach(b => b.disabled = true);
   try {
     const r = await api('/api/crystal/answer', { index: current.index, choice });
     sending = false;
-    if (r.done) return results();
-    await question();
+    if (r.right === undefined) return r.done ? results() : question();
+    const ok = r.picked === r.right;
+    bs.forEach(b => b.classList.add('dim'));
+    bs[r.right].classList.remove('dim'); bs[r.right].classList.add(ok ? 'ok' : 'reveal');
+    if (r.picked !== null && !ok) { bs[r.picked].classList.remove('dim'); bs[r.picked].classList.add('bad'); }
+    const L = 'ABCDE'[r.right];
+    $('q-fb').textContent = ok ? 'Correct!' : r.picked === null ? 'Time’s up. The answer is ' + L + '.' : 'Not quite. The answer is ' + L + '.';
+    $('q-fb').className = 'fb ' + (ok ? 'good' : 'wrong');
+    $('b-next').textContent = r.done ? 'See my score' : 'Next question';
+    $('b-next').classList.remove('hide');
+    $('b-next').onclick = async () => { try { await (r.done ? results() : question()); } catch (e) { err(e.message); } };
+    $('q-fb').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } catch (e) { sending = false; err(e.message); try { await question(); } catch (_) {} }
 }
 
