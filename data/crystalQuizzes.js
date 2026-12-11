@@ -1,43 +1,128 @@
 // Crystal Springs CTS quizzes. Server-side only: the answers never go to the browser.
-// `launch` is the Brisbane date the quiz goes live; today's quiz is the latest one launched.
-// `correct` is the index (0-3) of the right option.
+// `launch` is the Brisbane date the quiz goes live (weekdays only, 5 a week).
+// `correct` is the index (0-based) of the right option.
 module.exports = [
   {
-    id: 1,
-    launch: '2026-12-11',
-    video: 'ep1.mp4',
-    videoSeconds: 70,
-    scenario: 'The caretaking agreement says the pool must be cleaned, skimmed and vacuumed weekly. The caretaker’s log shows a clean on Thursday 1 October. The pool was filthy all weekend, so on Monday 5 October the committee secretary told the manager to instruct daily cleaning from tomorrow. There’s no variation or committee resolution changing the duty.',
-    questions: [
-      { q: 'Based on the log, is the caretaker in breach of the weekly cleaning duty?',
-        options: ['Yes, the pool was filthy so the duty wasn’t met', 'No, only 4 days have passed since the last weekly clean', 'Yes, the pool must be cleaned after every weekend', 'Can’t tell without a committee resolution'], correct: 1 },
-      { q: 'Can the committee have the manager instruct daily cleaning from tomorrow?',
-        options: ['Yes, the committee can direct any extra cleaning it wants', 'Yes, if the secretary puts it in writing', 'No, changing the frequency needs a proper variation of the agreement', 'Yes, but only for the next week'], correct: 2 },
-      { q: 'What’s the best response to the filthy pool complaint?',
-        options: ['Issue the caretaker a breach notice', 'No breach on frequency, so raise the condition with the caretaker and check the cleanliness standard in the agreement', 'Deduct the cost of an extra clean from the caretaker’s fee', 'Do nothing, because the weekly duty was met'], correct: 1 },
-      { q: 'If the committee wants the pool cleaned more often, what’s the right path?',
-        options: ['Tell the caretaker to start and sort out payment later', 'Hire a pool cleaner without telling the caretaker', 'Wait until the next AGM', 'Negotiate a variation the caretaker agrees to, properly approved'], correct: 3 },
-      { q: 'What should the manager avoid doing?',
-        options: ['Checking the caretaker’s log', 'Instructing daily cleaning as if the committee alone had the power to change the agreement', 'Raising the condition of the pool with the caretaker', 'Telling the secretary the weekly duty was met'], correct: 1 },
-    ],
+    "id": 1,
+    "launch": "2026-12-11",
+    "video": "ep1.mp4",
+    "videoSeconds": 70,
+    "scenario": "An Extraordinary General Meeting (EGM) has been duly called for Palister Court CTS 54930 (regulated under the Body Corporate and Community Management (Standard Module) Regulation 2020 (Qld)). The agenda contains two ordinary resolutions:\n1. To remove an existing voting member from the committee (for a reason other than a Code of Conduct breach).\n2. To elect/appoint a nominated lot owner as the replacement committee member.\nPrior to the meeting, the incoming nominee secures enough valid votes to carry both motions. However, when the EGM is officially opened, the body corporate roll confirms that the incoming nominee is unfinancial, having failed to pay their quarterly body corporate contribution (levy) by the due date.",
+    "questions": [
+      {
+        "q": "Under the Body Corporate and Community Management (Standard Module) Regulation 2020, what is the legal status of the incoming nominee’s candidacy when the EGM opens and they owe unpaid quarterly levies?",
+        "options": [
+          "They remain eligible to be elected, provided they sign a statutory undertaking to pay the arrears within 7 days of the meeting.",
+          "They are ineligible to be chosen as a voting member of the committee because they owe a body corporate debt at the time the committee is chosen.",
+          "They are eligible to hold the position, but their committee voting rights are suspended until the arrears are cleared.",
+          "Their eligibility depends on whether the unpaid levies exceed 30 days overdue.",
+          "They remain eligible as long as the majority of lot owners at the EGM pass a procedural motion waiving the debt restriction."
+        ],
+        "correct": 1
+      },
+      {
+        "q": "Assuming the incoming nominee does not clear their levy debt before the motions are decided, what is the procedural outcome for the two motions on the EGM agenda?",
+        "options": [
+          "Both motions are automatically ruled out of order by the Chairperson because they are legally linked.",
+          "The motion to remove the existing committee member can still be validly passed by ordinary resolution, while the nominee is ineligible to be appointed to the resulting vacancy.",
+          "Both motions proceed to a vote, and if carried, the nominee takes office immediately with a 14-day grace period to pay.",
+          "The EGM must be adjourned for 21 days so the nominee can rectify their financial status.",
+          "The motion to appoint the nominee passes, and the runner-up from the previous AGM automatically takes the position instead."
+        ],
+        "correct": 1
+      },
+      {
+        "q": "Because the incoming nominee is unfinancial at the time of the EGM, how does this affect their own personal right to participate and vote on the removal motion?",
+        "options": [
+          "They are barred from entering the meeting room or participating in any discussion.",
+          "They may attend the EGM, speak on the motions, and cast a valid vote on the removal motion since it is an ordinary resolution.",
+          "They may attend the EGM, but they are prohibited from voting on the removal motion and on choosing a committee member.",
+          "They lose their right to vote personally, but they can still submit a valid voting paper if it was posted before the levy due date.",
+          "They can vote on the removal motion only if they hold a valid proxy from a financial lot owner."
+        ],
+        "correct": 2
+      },
+      {
+        "q": "If the nominee realizes their quarterly levy is unpaid just after the EGM opens, how can they restore their eligibility to be elected before the vote takes place?",
+        "options": [
+          "They cannot restore eligibility; financial status is strictly locked at the close of nominations prior to the EGM notice being issued.",
+          "They must pay the full body corporate debt (including any accrued penalty interest or recovery costs) in cleared funds before the committee member is chosen.",
+          "They can lodge a formal dispute with the Body Corporate Manager, which temporarily suspends the debt for the duration of the meeting.",
+          "They can transfer their nomination to their spouse, who remains eligible regardless of the lot’s levy arrears.",
+          "Paying 50% of the overdue levy at the meeting is sufficient to restore good financial standing under the Standard Module."
+        ],
+        "correct": 1
+      },
+      {
+        "q": "If the removal motion passes and the unfinancial nominee is ruled ineligible, leaving a vacant position on the committee (which still maintains a quorum), how is that vacancy filled under the Standard Module?",
+        "options": [
+          "The Body Corporate Manager automatically assumes the vacant committee seat until the next AGM.",
+          "The body corporate must immediately call another EGM within 28 days to elect a financial owner.",
+          "The remaining committee members may appoint an eligible person to fill the casual vacancy until the next AGM, or call a general meeting to elect someone.",
+          "The removed committee member is automatically reinstated until an eligible replacement is found.",
+          "The seat must remain empty until the next Annual General Meeting, as casual vacancies cannot be filled mid-year."
+        ],
+        "correct": 2
+      }
+    ]
   },
   {
-    id: 2,
-    launch: '2026-12-14',
-    video: 'ep2.mp4',
-    videoSeconds: 73,
-    scenario: 'An Extraordinary General Meeting (EGM) has been duly called for Palister Court CTS 54930 (regulated under the Body Corporate and Community Management (Standard Module) Regulation 2020 (Qld)). The agenda contains two ordinary resolutions:\n1. To remove an existing voting member from the committee (for a reason other than a Code of Conduct breach).\n2. To elect/appoint a nominated lot owner as the replacement committee member.\nPrior to the meeting, the incoming nominee secures enough valid votes to carry both motions. However, when the EGM is officially opened, the body corporate roll confirms that the incoming nominee is unfinancial, having failed to pay their quarterly body corporate contribution (levy) by the due date.',
-    questions: [
-      { q: 'Under the Body Corporate and Community Management (Standard Module) Regulation 2020, what is the legal status of the incoming nominee’s candidacy when the EGM opens and they owe unpaid quarterly levies?',
-        options: ['They remain eligible to be elected, provided they sign a statutory undertaking to pay the arrears within 7 days of the meeting.', 'They are ineligible to be chosen as a voting member of the committee because they owe a body corporate debt at the time the committee is chosen.', 'They are eligible to hold the position, but their committee voting rights are suspended until the arrears are cleared.', 'Their eligibility depends on whether the unpaid levies exceed 30 days overdue.', 'They remain eligible as long as the majority of lot owners at the EGM pass a procedural motion waiving the debt restriction.'], correct: 1 },
-      { q: 'Assuming the incoming nominee does not clear their levy debt before the motions are decided, what is the procedural outcome for the two motions on the EGM agenda?',
-        options: ['Both motions are automatically ruled out of order by the Chairperson because they are legally linked.', 'The motion to remove the existing committee member can still be validly passed by ordinary resolution, while the nominee is ineligible to be appointed to the resulting vacancy.', 'Both motions proceed to a vote, and if carried, the nominee takes office immediately with a 14-day grace period to pay.', 'The EGM must be adjourned for 21 days so the nominee can rectify their financial status.', 'The motion to appoint the nominee passes, and the runner-up from the previous AGM automatically takes the position instead.'], correct: 1 },
-      { q: 'Because the incoming nominee is unfinancial at the time of the EGM, how does this affect their own personal right to participate and vote on the removal motion?',
-        options: ['They are barred from entering the meeting room or participating in any discussion.', 'They may attend the EGM, speak on the motions, and cast a valid vote on the removal motion since it is an ordinary resolution.', 'They may attend the EGM, but they are prohibited from voting on the removal motion and on choosing a committee member.', 'They lose their right to vote personally, but they can still submit a valid voting paper if it was posted before the levy due date.', 'They can vote on the removal motion only if they hold a valid proxy from a financial lot owner.'], correct: 2 },
-      { q: 'If the nominee realizes their quarterly levy is unpaid just after the EGM opens, how can they restore their eligibility to be elected before the vote takes place?',
-        options: ['They cannot restore eligibility; financial status is strictly locked at the close of nominations prior to the EGM notice being issued.', 'They must pay the full body corporate debt (including any accrued penalty interest or recovery costs) in cleared funds before the committee member is chosen.', 'They can lodge a formal dispute with the Body Corporate Manager, which temporarily suspends the debt for the duration of the meeting.', 'They can transfer their nomination to their spouse, who remains eligible regardless of the lot’s levy arrears.', 'Paying 50% of the overdue levy at the meeting is sufficient to restore good financial standing under the Standard Module.'], correct: 1 },
-      { q: 'If the removal motion passes and the unfinancial nominee is ruled ineligible, leaving a vacant position on the committee (which still maintains a quorum), how is that vacancy filled under the Standard Module?',
-        options: ['The Body Corporate Manager automatically assumes the vacant committee seat until the next AGM.', 'The body corporate must immediately call another EGM within 28 days to elect a financial owner.', 'The remaining committee members may appoint an eligible person to fill the casual vacancy until the next AGM, or call a general meeting to elect someone.', 'The removed committee member is automatically reinstated until an eligible replacement is found.', 'The seat must remain empty until the next Annual General Meeting, as casual vacancies cannot be filled mid-year.'], correct: 2 },
-    ],
-  },
+    "id": 2,
+    "launch": "2026-12-14",
+    "video": "ep2.mp4",
+    "videoSeconds": 73,
+    "scenario": "The caretaking agreement says the pool must be cleaned, skimmed and vacuumed weekly. The caretaker’s log shows a clean on Thursday 1 October. The pool was filthy all weekend, so on Monday 5 October the committee secretary told the manager to instruct daily cleaning from tomorrow. There’s no variation or committee resolution changing the duty.",
+    "questions": [
+      {
+        "q": "Based on the log, is the caretaker in breach of the weekly cleaning duty?",
+        "options": [
+          "Yes, the pool was filthy so the duty wasn’t met",
+          "No, only 4 days have passed since the last weekly clean",
+          "Yes, the pool must be cleaned after every weekend",
+          "Can’t tell without a committee resolution"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "Can the committee have the manager instruct daily cleaning from tomorrow?",
+        "options": [
+          "Yes, the committee can direct any extra cleaning it wants",
+          "Yes, if the secretary puts it in writing",
+          "No, changing the frequency needs a proper variation of the agreement",
+          "Yes, but only for the next week"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "What’s the best response to the filthy pool complaint?",
+        "options": [
+          "Issue the caretaker a breach notice",
+          "No breach on frequency, so raise the condition with the caretaker and check the cleanliness standard in the agreement",
+          "Deduct the cost of an extra clean from the caretaker’s fee",
+          "Do nothing, because the weekly duty was met"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "If the committee wants the pool cleaned more often, what’s the right path?",
+        "options": [
+          "Tell the caretaker to start and sort out payment later",
+          "Hire a pool cleaner without telling the caretaker",
+          "Wait until the next AGM",
+          "Negotiate a variation the caretaker agrees to, properly approved"
+        ],
+        "correct": 3
+      },
+      {
+        "q": "What should the manager avoid doing?",
+        "options": [
+          "Checking the caretaker’s log",
+          "Instructing daily cleaning as if the committee alone had the power to change the agreement",
+          "Raising the condition of the pool with the caretaker",
+          "Telling the secretary the weekly duty was met"
+        ],
+        "correct": 1
+      }
+    ]
+  }
 ];
