@@ -154,7 +154,7 @@ app.get('/api/crystal/today', requireCrystal, cqWrap(async (req, res) => {
   }).reverse();
   const nxt = crystalQuizzes.find(q => q.launch > cqToday());
   const teaser = nxt && fs.existsSync(cqTeaserFile(nxt.id)) ? { id: nxt.id, launch: nxt.launch } : null;
-  res.json({ episodes, teaser, admin: !!req.crystalUser.admin, weekend: cqWeekend() && !req.crystalUser.admin });
+  res.json({ episodes, teaser, nextLaunch: nxt ? nxt.launch : null, admin: !!req.crystalUser.admin, weekend: cqWeekend() && !req.crystalUser.admin });
 }));
 
 app.get('/api/crystal/teaser/:id', requireCrystal, cqWrap(async (req, res) => {

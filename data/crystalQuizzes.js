@@ -4,7 +4,7 @@
 module.exports = [
   {
     "id": 1,
-    "launch": "2026-12-11",
+    "launch": "2026-12-14",
     "video": "ep1.mp4",
     "videoSeconds": 70,
     "scenario": "An Extraordinary General Meeting (EGM) has been duly called for Palister Court CTS 54930 (regulated under the Body Corporate and Community Management (Standard Module) Regulation 2020 (Qld)). The agenda contains two ordinary resolutions:\n1. To remove an existing voting member from the committee (for a reason other than a Code of Conduct breach).\n2. To elect/appoint a nominated lot owner as the replacement committee member.\nPrior to the meeting, the incoming nominee secures enough valid votes to carry both motions. However, when the EGM is officially opened, the body corporate roll confirms that the incoming nominee is unfinancial, having failed to pay their quarterly body corporate contribution (levy) by the due date.",
@@ -68,7 +68,7 @@ module.exports = [
   },
   {
     "id": 2,
-    "launch": "2026-12-14",
+    "launch": "2026-12-15",
     "video": "ep2.mp4",
     "videoSeconds": 73,
     "scenario": "The caretaking agreement says the pool must be cleaned, skimmed and vacuumed weekly. The caretaker’s log shows a clean on Thursday 1 October. The pool was filthy all weekend, so on Monday 5 October the committee secretary told the manager to instruct daily cleaning from tomorrow. There’s no variation or committee resolution changing the duty.",
