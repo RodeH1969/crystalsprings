@@ -88,6 +88,8 @@ const crystalQuizzes = require('./data/crystalQuizzes').slice().sort((a, b) => (
 const CQ_MS = 20000, CQ_GRACE = 1500;
 const cqToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
 const cqMonday = day => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+// Playing runs Monday to Friday (Brisbane). Weekends are closed; results and boards stay viewable.
+const cqWeekend = () => { const d = new Date(cqToday() + 'T12:00:00Z').getUTCDay(); return d === 0 || d === 6; };
 const cqLaunched = () => crystalQuizzes.filter(q => q.launch <= cqToday());
 // Everything launched since Monday (Brisbane) stays playable until Sunday: catch-up allowed.
 const cqWeek = () => { const m = cqMonday(cqToday()); return cqLaunched().filter(q => q.launch >= m); };
@@ -152,7 +154,7 @@ app.get('/api/crystal/today', requireCrystal, cqWrap(async (req, res) => {
   }).reverse();
   const nxt = crystalQuizzes.find(q => q.launch > cqToday());
   const teaser = nxt && fs.existsSync(cqTeaserFile(nxt.id)) ? { id: nxt.id, launch: nxt.launch } : null;
-  res.json({ episodes, teaser, admin: !!req.crystalUser.admin });
+  res.json({ episodes, teaser, admin: !!req.crystalUser.admin, weekend: cqWeekend() && !req.crystalUser.admin });
 }));
 
 app.get('/api/crystal/teaser/:id', requireCrystal, cqWrap(async (req, res) => {
@@ -168,8 +170,8 @@ app.get('/api/crystal/video', requireCrystal, cqWrap(async (req, res) => {
 }));
 
 app.post('/api/crystal/watch', requireCrystal, cqWrap(async (req, res) => {
-  const quiz = cqPlayable(req).find(q => q.id === Number(req.body && req.body.quizId));
-  if (!quiz) return res.status(404).json({ error: 'That episode isn’t available.' });
+  const quiz = (cqWeekend() && !req.crystalUser.admin ? [] : cqPlayable(req)).find(q => q.id === Number(req.body && req.body.quizId));
+  if (!quiz) return res.status(404).json({ error: cqWeekend() ? 'Back Monday.' : 'That episode isn’t available.' });
   if (req.crystalUser.admin) { // demo mode: always a clean run
     const { error: de } = await cqTable().delete().eq('name_key', cqKey(req)).eq('quiz_id', quiz.id);
     if (de) throw de;

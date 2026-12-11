@@ -140,12 +140,14 @@ async function home() {
   teaserInfo = today.teaser; renderTeaser();
   $('hi').textContent = 'G’day, ' + me;
   const left = today.episodes.filter(e => e.state !== 'done').length;
-  $('home-p').textContent = !today.episodes.length ? 'Nothing on yet. Back soon.'
+  $('home-p').textContent = today.weekend ? 'Back Monday.'
+    : !today.episodes.length ? 'Nothing on yet. Back soon.'
     : today.admin ? 'Demo mode. Every episode, replay any time. You’re kept off the leaderboards.'
-    : left ? 'Watch the episode all the way through, then the quiz starts straight away. Catch up on any you’ve missed this week.'
+    : left ? 'Watch the episode all the way through, then the quiz starts straight away. Catch up on any you’ve missed this week, until Friday.'
     : 'You’re all caught up.';
   const box = $('eps'); box.innerHTML = '';
   today.episodes.forEach(e => {
+    if (today.weekend && e.state !== 'done') return;
     const c = document.createElement('div'); c.className = 'card';
     const t = document.createElement('h2'); t.textContent = 'Episode ' + e.id;
     const p = document.createElement('p');
