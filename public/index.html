@@ -104,6 +104,7 @@
     <canvas id="cert" width="1000" height="700"></canvas>
     <button class="btn red" id="b-save">Save certificate</button>
     <button class="btn hide" id="b-share">Share certificate</button>
+    <button class="btn" id="b-copy">Copy my result</button>
     
     <p class="count" style="justify-content:center">Back tomorrow for the next episode.</p>
     <button class="link" id="b-out2">Sign out</button>
@@ -232,8 +233,10 @@ function renderBoards(r) {
   fill('week', r.week, p => p.score);
 }
 async function loadBoards() { try { renderBoards(await api('/api/crystal/board')); } catch (_) {} }
+let lastRes = null;
 async function results() {
   const r = await api('/api/crystal/result');
+  lastRes = r;
   renderBoards(r);
   drawCert(r);
   show('s-res');
@@ -276,6 +279,14 @@ $('b-save').onclick = async () => {
   const b = await certBlob(), a = document.createElement('a');
   a.href = URL.createObjectURL(b); a.download = 'Crystal Springs CTS certificate.png';
   document.body.appendChild(a); a.click(); a.remove();
+};
+$('b-copy').onclick = async () => {
+  const r = lastRes; if (!r) return;
+  const day = new Date(r.day + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+  const txt = 'Crystal Springs CTS, ' + day + ': ' + r.score + '/' + r.total + ' in ' + (r.totalMs / 1000).toFixed(1) + 's\n' + location.origin;
+  try { await navigator.clipboard.writeText(txt); }
+  catch (_) { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (__) {} t.remove(); }
+  $('b-copy').textContent = 'Copied!'; setTimeout(() => { $('b-copy').textContent = 'Copy my result'; }, 2000);
 };
 $('b-share').onclick = async () => {
   const b = await certBlob(), f = new File([b], 'Crystal Springs CTS certificate.png', { type: 'image/png' });
