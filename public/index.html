@@ -83,7 +83,8 @@
   <div id="s-login">
     <div class="card">
       <h2>Come on in</h2>
-      <input id="name" autocomplete="given-name" maxlength="30" placeholder="Your name" />
+      <input id="name" autocomplete="name" maxlength="30" placeholder="Your name" />
+      <input id="email" type="email" autocomplete="email" maxlength="100" placeholder="Your email" />
       <input id="pw" type="password" autocomplete="current-password" placeholder="Password" />
     </div>
     <button class="btn" id="b-login">Come in</button>
@@ -135,7 +136,7 @@
   </div>
 </div>
 
-<div class="wrap hide" id="boards" style="padding-top:0"><div class="card hide" id="teaser"><h2 id="tz-h"></h2><img id="tz-i" alt="" style="width:100%;display:block;border:3px solid #111;border-radius:8px"></div><div class="card"><h2>Today</h2><div id="board"><p>Nobody has finished yet.</p></div></div>
+<div class="wrap hide" id="boards" style="padding-top:0"><div class="card hide" id="players"><h2>Who’s played</h2><div id="plist"></div></div><div class="card hide" id="teaser"><h2 id="tz-h"></h2><img id="tz-i" alt="" style="width:100%;display:block;border:3px solid #111;border-radius:8px"></div><div class="card"><h2>Today</h2><div id="board"><p>Nobody has finished yet.</p></div></div>
   <div class="card"><h2>This week</h2><div id="week"><p>Nobody has finished yet.</p></div></div></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -188,7 +189,7 @@ async function home() {
     else add('Watch episode', true, () => watch(e.id));
     box.appendChild(c);
   });
-  show('s-home'); loadBoards();
+  show('s-home'); loadBoards(); loadPlayers();
 }
 async function watch(id) { await api('/api/crystal/watch', { quizId: id }); playVideo(); }
 $('b-home').onclick = async () => { try { await home(); } catch (e) { err(e.message); } };
@@ -289,6 +290,23 @@ function renderBoards(r) {
   fill('board', r.board, p => p.score + '/5');
   fill('week', r.week, p => p.score);
 }
+async function loadPlayers() {
+  const box = $('players');
+  if (!today || !today.admin) return box.classList.add('hide');
+  try {
+    const list = await api('/api/crystal/players'), out = $('plist'); out.innerHTML = '';
+    if (!list.length) out.innerHTML = '<p>Nobody yet.</p>';
+    let day = '';
+    list.forEach(p => {
+      if (p.day !== day) { day = p.day; const d = document.createElement('p'); d.style.fontWeight = '900'; d.style.margin = '10px 0 4px'; d.textContent = new Date(day + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' }); out.appendChild(d); }
+      const r = document.createElement('div'); r.className = 'row'; r.style.fontSize = '14px';
+      const n = document.createElement('span'); n.className = 'nm'; n.textContent = p.name + ' · ' + p.email;
+      const e = document.createElement('span'); e.className = 'tm'; e.style.width = 'auto'; e.textContent = 'Ep ' + p.quiz + (p.score === null ? ' (started)' : ' · ' + p.score + '/5');
+      r.appendChild(n); r.appendChild(e); out.appendChild(r);
+    });
+    box.classList.remove('hide');
+  } catch (_) { box.classList.add('hide'); }
+}
 async function loadBoards() { try { renderBoards(await api('/api/crystal/board')); } catch (_) {} }
 let lastRes = null;
 async function results(quizId) {
@@ -356,7 +374,7 @@ try { const f = new File([''], 'a.png', { type: 'image/png' }); if (navigator.ca
 async function signedIn(name) { me = name; try { await home(); } catch (e) { show('s-login'); err(e.message); } }
 $('b-login').onclick = async () => {
   $('b-login').disabled = true;
-  try { const j = await api('/api/crystal/login', { name: $('name').value, password: $('pw').value }); $('pw').value = ''; await signedIn(j.name); }
+  try { const j = await api('/api/crystal/login', { name: $('name').value, email: $('email').value, password: $('pw').value }); $('pw').value = ''; await signedIn(j.name); }
   catch (e) { err(e.message); }
   $('b-login').disabled = false;
 };

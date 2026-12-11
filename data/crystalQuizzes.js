@@ -77,51 +77,51 @@ module.exports = [
         "q": "Based on the log, is the caretaker in breach of the weekly cleaning duty?",
         "options": [
           "Yes, the pool was filthy so the duty wasn’t met",
-          "No, only 4 days have passed since the last weekly clean",
           "Yes, the pool must be cleaned after every weekend",
+          "No, only 4 days have passed since the last weekly clean",
           "Can’t tell without a committee resolution"
         ],
-        "correct": 1
+        "correct": 2
       },
       {
         "q": "Can the committee have the manager instruct daily cleaning from tomorrow?",
         "options": [
+          "No, changing the frequency needs a proper variation of the agreement",
           "Yes, the committee can direct any extra cleaning it wants",
           "Yes, if the secretary puts it in writing",
-          "No, changing the frequency needs a proper variation of the agreement",
           "Yes, but only for the next week"
         ],
-        "correct": 2
+        "correct": 0
       },
       {
         "q": "What’s the best response to the filthy pool complaint?",
         "options": [
           "Issue the caretaker a breach notice",
-          "No breach on frequency, so raise the condition with the caretaker and check the cleanliness standard in the agreement",
           "Deduct the cost of an extra clean from the caretaker’s fee",
-          "Do nothing, because the weekly duty was met"
+          "Do nothing, because the weekly duty was met",
+          "No breach on frequency, so raise the condition with the caretaker and check the cleanliness standard in the agreement"
         ],
-        "correct": 1
+        "correct": 3
       },
       {
         "q": "If the committee wants the pool cleaned more often, what’s the right path?",
         "options": [
           "Tell the caretaker to start and sort out payment later",
+          "Negotiate a variation the caretaker agrees to, properly approved",
           "Hire a pool cleaner without telling the caretaker",
-          "Wait until the next AGM",
-          "Negotiate a variation the caretaker agrees to, properly approved"
+          "Wait until the next AGM"
         ],
-        "correct": 3
+        "correct": 1
       },
       {
         "q": "What should the manager avoid doing?",
         "options": [
-          "Checking the caretaker’s log",
           "Instructing daily cleaning as if the committee alone had the power to change the agreement",
+          "Checking the caretaker’s log",
           "Raising the condition of the pool with the caretaker",
           "Telling the secretary the weekly duty was met"
         ],
-        "correct": 1
+        "correct": 0
       }
     ]
   }

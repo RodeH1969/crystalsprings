@@ -36,13 +36,13 @@ function crystalReadCookie(req) {
   if (sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
   let p;
   try { p = JSON.parse(Buffer.from(payload, 'base64url').toString()); } catch { return null; }
-  if (!p.n || !p.x || p.x < Date.now()) return null;
-  return { name: p.n, admin: !!p.a };
+  if (!p.n || !p.e || !p.x || p.x < Date.now()) return null;
+  return { name: p.n, email: p.e, admin: !!p.a };
 }
 function requireCrystal(req, res, next) {
   const u = crystalReadCookie(req);
   if (!u) return res.status(401).json({ error: 'Not signed in.' });
-  req.crystalUser = { name: u.name, admin: u.admin };
+  req.crystalUser = { name: u.name, email: u.email, admin: u.admin };
   next();
 }
 const crystalTries = new Map(); // ip -> [timestamps]; 8 tries per 10 minutes
@@ -56,7 +56,9 @@ app.post('/api/crystal/login', (req, res) => {
   if (tries.length >= 8) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
   const name = String((req.body && req.body.name) || '').trim().replace(/\s+/g, ' ').slice(0, 30);
   const password = String((req.body && req.body.password) || '');
+  const email = String((req.body && req.body.email) || '').trim().toLowerCase().slice(0, 100);
   if (!name) return res.status(400).json({ error: 'Pop your name in.' });
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Pop your email in.' });
   const a = crypto.createHash('sha256').update(password).digest();
   const b = crypto.createHash('sha256').update(CRYSTAL_PASSWORD).digest();
   const isAdmin = !!CRYSTAL_ADMIN_PASSWORD && crypto.timingSafeEqual(a, crypto.createHash('sha256').update(CRYSTAL_ADMIN_PASSWORD).digest());
@@ -64,7 +66,7 @@ app.post('/api/crystal/login', (req, res) => {
     tries.push(now); crystalTries.set(ip, tries);
     return res.status(401).json({ error: 'Wrong password.' });
   }
-  const payload = Buffer.from(JSON.stringify({ n: name, x: now + CRYSTAL_DAYS * 86400000, a: isAdmin ? 1 : 0 })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ n: name, e: email, x: now + CRYSTAL_DAYS * 86400000, a: isAdmin ? 1 : 0 })).toString('base64url');
   res.cookie(CRYSTAL_COOKIE, payload + '.' + crystalSign(payload), {
     httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax',
     maxAge: CRYSTAL_DAYS * 86400000, path: '/',
@@ -94,7 +96,8 @@ const cqLaunched = () => crystalQuizzes.filter(q => q.launch <= cqToday());
 // Everything launched since Monday (Brisbane) stays playable until Sunday: catch-up allowed.
 const cqWeek = () => { const m = cqMonday(cqToday()); return cqLaunched().filter(q => q.launch >= m); };
 const cqLatest = () => { const l = cqLaunched(); return l[l.length - 1] || null; };
-const cqKey = req => (req.crystalUser.admin ? 'admin:' : '') + req.crystalUser.name.toLowerCase();
+// One person = one email. name_key holds the lowercase email (admin demo plays get an 'admin:' prefix).
+const cqKey = req => (req.crystalUser.admin ? 'admin:' : '') + req.crystalUser.email;
 const cqPlayable = req => (req.crystalUser.admin ? crystalQuizzes : cqWeek());
 const cqById = id => crystalQuizzes.find(q => q.id === id);
 const cqTeaserFile = id => path.join(__dirname, 'data', 'crystal', 'teaser-' + id + '.jpg');
@@ -242,10 +245,10 @@ async function cqBoards(me) {
   const latest = cqLatest();
   let board = [];
   if (latest) {
-    const { data, error } = await cqTable().select('name,score,total_ms').eq('quiz_id', latest.id).not('finished_at', 'is', null).not('name_key', 'like', 'admin:%')
+    const { data, error } = await cqTable().select('name,name_key,score,total_ms').eq('quiz_id', latest.id).not('finished_at', 'is', null).not('name_key', 'like', 'admin:%')
       .order('score', { ascending: false }).order('total_ms', { ascending: true }).limit(100);
     if (error) throw error;
-    board = data.map(r => ({ name: r.name, score: r.score, totalMs: r.total_ms, me: r.name.toLowerCase() === me }));
+    board = data.map(r => ({ name: r.name, score: r.score, totalMs: r.total_ms, me: r.name_key === me }));
   }
   const ids = cqWeek().map(q => q.id);
   let week = [];
@@ -263,8 +266,17 @@ async function cqBoards(me) {
   return { board, week };
 }
 
+// Admin only: who has played, newest first (for knowing who took part each day).
+app.get('/api/crystal/players', requireCrystal, cqWrap(async (req, res) => {
+  if (!req.crystalUser.admin) return res.status(403).json({ error: 'No.' });
+  const { data, error } = await cqTable().select('name,name_key,quiz_id,day,score,finished_at,created_at').not('name_key', 'like', 'admin:%')
+    .order('created_at', { ascending: false }).limit(500);
+  if (error) throw error;
+  res.json(data.map(r => ({ name: r.name, email: r.name_key, quiz: r.quiz_id, day: r.day, score: r.finished_at ? r.score : null })));
+}));
+
 app.get('/api/crystal/board', requireCrystal, cqWrap(async (req, res) => {
-  res.json(await cqBoards(req.crystalUser.name.toLowerCase()));
+  res.json(await cqBoards(req.crystalUser.email));
 }));
 
 app.get('/api/crystal/result', requireCrystal, cqWrap(async (req, res) => {
@@ -273,7 +285,7 @@ app.get('/api/crystal/result', requireCrystal, cqWrap(async (req, res) => {
   const att = want ? list.find(a => a.quiz_id === want) : list.sort((a, b) => (a.finished_at < b.finished_at ? 1 : -1))[0];
   if (!att) return res.status(409).json({ error: 'Finish the quiz first.' });
   const quiz = cqById(att.quiz_id);
-  const b = await cqBoards(req.crystalUser.name.toLowerCase());
+  const b = await cqBoards(req.crystalUser.email);
   res.json({ name: att.name, day: quiz.launch, score: att.score, total: quiz.questions.length, totalMs: att.total_ms, ...b });
 }));
 
