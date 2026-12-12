@@ -124,5 +124,64 @@ module.exports = [
         "correct": 0
       }
     ]
+  },
+  {
+    "id": 3,
+    "launch": "2026-12-16",
+    "video": "ep3.mp4",
+    "videoSeconds": 70,
+    "scenario": "Upper East Side Residences CTS 34587 is a 20-lot scheme under the Standard Module, with equal lot entitlements. Its financial year ends on 30 June. On Monday 8 September the committee gives notice of its annual general meeting. Two lot owners have levies that are overdue and still unpaid. The agenda has two motions: build a new BBQ pergola on the common property for $50,000, and sell a small strip of common property to the neighbour.",
+    "questions": [
+      {
+        "q": "Which date is a valid date for the AGM?",
+        "options": [
+          "Monday 22 September",
+          "Monday 15 September",
+          "Monday 29 September",
+          "Monday 6 October"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "What kind of resolution is needed to approve the $50,000 pergola?",
+        "options": [
+          "Special resolution",
+          "Ordinary resolution",
+          "Resolution without dissent",
+          "A decision by the committee alone"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "The two owners with overdue levies still haven’t paid. Can they vote on the pergola motion?",
+        "options": [
+          "Yes, every lot gets one vote",
+          "Yes, but only by proxy",
+          "Yes, if the committee agrees",
+          "No, a lot with a debt can’t vote on this kind of motion"
+        ],
+        "correct": 3
+      },
+      {
+        "q": "On the pergola motion, 11 financial owners vote for, 5 vote against and 2 abstain. Does it pass?",
+        "options": [
+          "No, 11 of 20 lots is less than two-thirds of all the lots",
+          "Yes, at least two-thirds of the votes cast are in favour, and the votes against are no more than 25% of the lots",
+          "No, abstentions count as votes against",
+          "No, a special resolution needs every lot to agree"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "The two owners with overdue levies want to vote on selling the strip of common property, which needs a resolution without dissent. Can they?",
+        "options": [
+          "No, they can never vote while they owe a debt",
+          "No, unless the committee allows it",
+          "Yes, an owner who owes a debt can vote on a motion needing a resolution without dissent",
+          "Yes, but their vote counts as half"
+        ],
+        "correct": 2
+      }
+    ]
   }
 ];
