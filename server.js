@@ -91,6 +91,8 @@ app.post('/api/crystal/logout', (req, res) => { res.clearCookie(CRYSTAL_COOKIE, 
 const fs = require('fs');
 const crystalQuizzes = require('./data/crystalQuizzes').slice().sort((a, b) => a.id - b.id);
 const CQ_PER_LEVEL = 5;
+// The last stage of a level is the finale: its score counts double on the level board.
+const cqWeight = q => (cqStageOf(q) === CQ_PER_LEVEL ? 2 : 1);
 const CQ_MS = 30000, CQ_GRACE = 1500;
 const cqToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
 const cqMonday = day => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
@@ -167,12 +169,14 @@ app.get('/api/crystal/today', requireCrystal, cqWrap(async (req, res) => {
     start: cqLevelStart(L),
     stages: Array.from({ length: CQ_PER_LEVEL }, (_, i) => {
       const q = crystalQuizzes.find(x => cqLevelOf(x) === L && cqStageOf(x) === i + 1);
-      if (!q || !quizzes.includes(q)) return { stage: i + 1, coming: true };
+      const finale = i + 1 === CQ_PER_LEVEL;
+      if (!q || !quizzes.includes(q)) return { stage: i + 1, coming: true, finale };
       const a = list.find(x => x.quiz_id === q.id);
       const state = !a ? 'new' : a.finished_at ? 'done' : a.started_at ? 'playing' : 'new';
-      return { stage: i + 1, id: q.id, state, score: a && a.finished_at ? a.score : null, total: q.questions.length };
+      return { stage: i + 1, id: q.id, finale, state, score: a && a.finished_at ? a.score : null, total: q.questions.length };
     }),
   }));
+  levels.forEach(l => { l.complete = l.stages.every(x => x.state === 'done'); });
   const nxt = crystalQuizzes.find(q => cqLevelStart(cqLevelOf(q)) > cqToday());
   const teaser = nxt && fs.existsSync(cqTeaserFile(nxt.id)) ? { id: nxt.id, launch: cqLevelStart(cqLevelOf(nxt)) } : null;
   res.json({ levels, teaser, nextLaunch: nxt ? cqLevelStart(cqLevelOf(nxt)) : null, admin: !!req.crystalUser.admin, weekend: cqWeekend() && !req.crystalUser.admin });
@@ -275,7 +279,8 @@ async function cqBoards(me, wantLevel) {
   const tot = {};
   for (const r of data) {
     const t = tot[r.name_key] || (tot[r.name_key] = { name: r.name, score: 0, totalMs: 0, stages: 0 });
-    t.score += r.score; t.totalMs += r.total_ms; t.stages += 1;
+    const wq = cqById(r.quiz_id);
+    t.score += r.score * (wq ? cqWeight(wq) : 1); t.totalMs += r.total_ms; t.stages += 1;
   }
   const levelBoard = Object.keys(tot).map(k => ({ ...tot[k], me: k === me })).sort(rank).slice(0, 100);
   return { level, levels: open, stages, levelBoard };
@@ -302,6 +307,20 @@ app.get('/api/crystal/result', requireCrystal, cqWrap(async (req, res) => {
   const quiz = cqById(att.quiz_id);
   const b = await cqBoards(req.crystalUser.email, cqLevelOf(quiz));
   res.json({ name: att.name, day: att.day, level: cqLevelOf(quiz), stage: cqStageOf(quiz), score: att.score, total: quiz.questions.length, totalMs: att.total_ms, ...b });
+}));
+
+// Level certificate: only once every stage of the level has been finished.
+app.get('/api/crystal/level-result', requireCrystal, cqWrap(async (req, res) => {
+  const level = Number(req.query.level);
+  const quizzes = crystalQuizzes.filter(q => cqLevelOf(q) === level);
+  if (quizzes.length < CQ_PER_LEVEL) return res.status(409).json({ error: 'Not every stage is out yet.' });
+  const done = (await cqMine(req)).filter(a => a.finished_at && quizzes.some(q => q.id === a.quiz_id));
+  if (done.length < quizzes.length) return res.status(409).json({ error: 'Finish every stage first.' });
+  const score = done.reduce((n, a) => n + a.score * cqWeight(cqById(a.quiz_id)), 0);
+  const max = quizzes.reduce((n, q) => n + q.questions.length * cqWeight(q), 0);
+  const totalMs = done.reduce((n, a) => n + (a.total_ms || 0), 0);
+  const day = done.map(a => a.day).sort().pop();
+  res.json({ kind: 'level', name: done[0].name, level, score, total: max, totalMs, day });
 }));
 
 const PORT = process.env.PORT || 3000;

@@ -168,17 +168,24 @@ async function home() {
   $('home-p').textContent = today.weekend ? 'Back Monday.'
     : !today.levels.length ? (today.nextLaunch ? 'Starts ' + new Date(today.nextLaunch + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long' }) + '.' : 'Nothing on yet.')
     : today.admin ? 'Demo mode. Every stage, replay any time. You’re kept off the leaderboards.'
-    : left ? 'Watch each episode all the way through, then the quiz starts straight away. Do the stages as fast as you like this week. The next level opens Monday.'
+    : left ? 'Watch each episode all the way through, then the quiz starts straight away. Do the stages as fast as you like this week. Stage 5 is the finale and counts double. Top 3 on the level board win a coffee voucher. The next level opens Monday.'
     : 'You’ve done every stage open so far.';
   const box = $('eps'); box.innerHTML = '';
   today.levels.forEach(lv => {
     const w = document.createElement('p'); w.className = 'count'; w.textContent = 'Level ' + lv.level; box.appendChild(w);
+    if (lv.complete) {
+      const c = document.createElement('div'); c.className = 'card';
+      const t = document.createElement('h2'); t.textContent = 'Level ' + lv.level + ' complete!'; c.appendChild(t);
+      const b = document.createElement('button'); b.className = 'btn red'; b.style.marginBottom = '10px'; b.textContent = 'Level certificate';
+      b.onclick = async () => { b.disabled = true; try { await levelCert(lv.level); } catch (x) { err(x.message); } b.disabled = false; };
+      c.appendChild(b); box.appendChild(c);
+    }
     lv.stages.forEach(e => {
       if (today.weekend && e.state !== 'done') return;
       const c = document.createElement('div'); c.className = 'card';
-      const t = document.createElement('h2'); t.textContent = 'Stage ' + e.stage;
+      const t = document.createElement('h2'); t.textContent = 'Stage ' + e.stage + (e.finale ? ' · Finale' : '');
       const p = document.createElement('p');
-      p.textContent = e.coming ? 'Coming soon' : e.state === 'done' ? 'You scored ' + e.score + '/' + e.total : '';
+      p.textContent = (e.finale ? 'Counts double on the level board. ' : '') + (e.coming ? 'Coming soon' : e.state === 'done' ? 'You scored ' + e.score + '/' + e.total : '');
       c.appendChild(t); if (p.textContent) c.appendChild(p);
       const add = (label, red, fn) => {
         const b = document.createElement('button'); b.className = 'btn' + (red ? ' red' : ''); b.style.marginBottom = '10px'; b.textContent = label;
@@ -302,6 +309,8 @@ function renderBoards(r) {
   };
   if (!r.level) return;
   card('Level ' + r.level, r.levelBoard, p => p.score, p => p.name + (p.stages > 1 ? ' (' + p.stages + ' stages)' : ''));
+  const note = document.createElement('p'); note.className = 'count'; note.style.justifyContent = 'center'; note.style.textAlign = 'center'; note.style.margin = '-6px 0 16px';
+  note.textContent = 'Top 3 win a coffee voucher. Stage 5 counts double.'; lb.lastChild.appendChild(note); note.style.color = '#111'; note.style.textShadow = 'none'; note.style.fontSize = '15px';
   r.stages.forEach(st => card('Level ' + r.level + ' · Stage ' + st.stage, st.board, p => p.score + '/5', p => p.name));
 }
 $('lvpick').onchange = async () => { try { renderBoards(await api('/api/crystal/board?level=' + $('lvpick').value)); } catch (_) {} };
@@ -324,6 +333,46 @@ async function loadPlayers() {
 }
 async function loadBoards() { try { renderBoards(await api('/api/crystal/board')); } catch (_) {} }
 let lastRes = null;
+async function levelCert(level) {
+  const r = await api('/api/crystal/level-result?level=' + level);
+  lastRes = r;
+  const b = await api('/api/crystal/board?level=' + level); renderBoards(b);
+  drawLevelCert(r);
+  show('s-res');
+}
+function drawLevelCert(r) {
+  const c = $('cert'), x = c.getContext('2d'), W = 1000, H = 700;
+  x.fillStyle = '#b5412a'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#e9cbb8'; x.lineWidth = 4;
+  for (let y = 0; y <= H; y += 40) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
+  for (let row = 0, y = 0; y < H; y += 40, row++) for (let bx = (row % 2 ? 40 : 0); bx <= W; bx += 80) { x.beginPath(); x.moveTo(bx, y); x.lineTo(bx, y + 40); x.stroke(); }
+  const g = x.createLinearGradient(0, 40, 0, H - 40); g.addColorStop(0, '#ffd21f'); g.addColorStop(1, '#fff3c4');
+  x.fillStyle = g; x.fillRect(50, 50, W - 100, H - 100);
+  x.lineWidth = 8; x.strokeStyle = '#111'; x.strokeRect(50, 50, W - 100, H - 100);
+  x.lineWidth = 3; x.strokeRect(68, 68, W - 136, H - 136);
+  const outlined = (t, px, y, size, fill) => {
+    x.font = '900 ' + size + 'px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.lineJoin = 'round';
+    x.fillStyle = '#111'; x.fillText(t, px + 4, y + 5);
+    x.lineWidth = size / 9; x.strokeStyle = '#111'; x.strokeText(t, px, y);
+    x.fillStyle = fill; x.fillText(t, px, y);
+  };
+  x.fillStyle = '#111'; x.textAlign = 'center';
+  x.font = '800 26px "Trebuchet MS", Arial, sans-serif'; x.fillText('CRYSTAL SPRINGS CTS', W / 2, 125);
+  outlined('LEVEL ' + r.level + ' COMPLETE', W / 2, 205, 74, '#e53935');
+  x.fillStyle = '#111'; x.font = '600 26px "Trebuchet MS", Arial, sans-serif'; x.fillText('This certifies that', W / 2, 265);
+  let size = 78; x.font = '900 ' + size + 'px Impact, "Arial Black", sans-serif';
+  while (x.measureText(r.name).width > W - 200 && size > 30) { size -= 4; x.font = '900 ' + size + 'px Impact, "Arial Black", sans-serif'; }
+  outlined(r.name, W / 2, 350, size, '#fff');
+  x.fillStyle = '#111'; x.font = '600 26px "Trebuchet MS", Arial, sans-serif';
+  x.fillText('finished all five stages of Level ' + r.level + ' and scored', W / 2, 412);
+  outlined(r.score + ' / ' + r.total, W / 2, 505, 96, '#e53935');
+  const m = Math.floor(r.totalMs / 60000), sec = Math.round((r.totalMs % 60000) / 1000);
+  x.fillStyle = '#111'; x.font = '700 26px "Trebuchet MS", Arial, sans-serif';
+  x.fillText('in ' + (m ? m + 'm ' : '') + sec + 's of answering time', W / 2, 553);
+  const d = new Date(r.day + 'T12:00:00');
+  x.fillText(d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 596);
+  x.font = '600 20px "Trebuchet MS", Arial, sans-serif'; x.fillText('SSKB staff only', W / 2, 632);
+}
 async function results(quizId) {
   const r = await api('/api/crystal/result' + (quizId ? '?quiz=' + quizId : ''));
   lastRes = r;
@@ -374,7 +423,7 @@ $('b-save').onclick = async () => {
 $('b-copy').onclick = async () => {
   const r = lastRes; if (!r) return;
   const day = new Date(r.day + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
-  const txt = 'Crystal Springs CTS, Level ' + r.level + ' Stage ' + r.stage + ', ' + day + ': ' + r.score + '/' + r.total + ' in ' + (r.totalMs / 1000).toFixed(1) + 's\n' + location.origin;
+  const txt = 'Crystal Springs CTS, Level ' + r.level + (r.kind === 'level' ? ' complete' : ' Stage ' + r.stage) + ', ' + day + ': ' + r.score + '/' + r.total + ' in ' + (r.totalMs / 1000).toFixed(1) + 's\n' + location.origin;
   try { await navigator.clipboard.writeText(txt); }
   catch (_) { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (__) {} t.remove(); }
   $('b-copy').textContent = 'Copied!'; setTimeout(() => { $('b-copy').textContent = 'Copy my result'; }, 2000);
