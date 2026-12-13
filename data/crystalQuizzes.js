@@ -183,5 +183,69 @@ module.exports = [
         "correct": 2
       }
     ]
+  },
+  {
+    "id": 4,
+    "launch": "2026-12-17",
+    "video": "ep4.mp4",
+    "videoSeconds": 53,
+    "scenario": "Palm Court (Townsville) is a 24-lot residential scheme operating under the Standard Module, with a standard Community Management Statement (CMS) that grants no exclusive-use rights over exterior walls.",
+    "questions": [
+      {
+        "q": "Lot 5’s owner, Sam, wants to mount a split-system air conditioner condenser on a common-property exterior wall outside Lot 5’s balcony (costing $2,400, with no structural changes). Which approval is required before Sam installs the condenser on the common-property exterior wall?",
+        "options": [
+          "Local council building certification only",
+          "Written consent from the immediate neighbouring lot only",
+          "Body corporate approval",
+          "Approval from the building insurer only",
+          "No approval is needed because the unit costs under $3,000"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "Later that summer, a heavy storm causes a common-property roof tile directly above Lot 5’s balcony to slip, allowing rainwater to drip onto the balcony floor. The committee receives a quote for $650 from a licensed roofer to reseat and secure the tile immediately. How is reseating the slipped common-property roof tile best classified under body corporate duties?",
+        "options": [
+          "Routine maintenance",
+          "A major capital improvement",
+          "A voluntary lot-owner upgrade",
+          "An exclusive-use alteration",
+          "A sinking-fund structural redevelopment"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "In October, the Palm Court committee wants to spend $1,800 from the administrative fund to repaint the peeling front entry gate on common property. Under the Standard Module, the committee’s spending limit without a general meeting is calculated using a per-lot formula multiplied by the number of lots in the scheme. What must the committee do if $1,800 exceeds its Standard Module spending limit for a single item?",
+        "options": [
+          "Split the invoice into three separate $600 payments",
+          "Borrow the difference from the sinking fund without notice",
+          "Wait until the following financial year to pay the painter",
+          "Seek general meeting approval",
+          "Charge each lot owner a direct cash levy at the gate"
+        ],
+        "correct": 3
+      },
+      {
+        "q": "A few months later, a lot owner complains to the committee that Sam’s new air-conditioning condenser is vibrating loudly at night, while Sam insists the unit is quiet and complies with all rules. Which rule type in a scheme’s CMS typically addresses disturbances such as excessive noise from a lot or fixture?",
+        "options": [
+          "A sinking-fund budget schedule",
+          "A nuisance by-law",
+          "A lot entitlement schedule",
+          "A building management statement",
+          "A proxy voting instrument"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "Sam and the complaining owner remain at odds over whether the air conditioner’s night-time vibration is unreasonable, and informal chats with the committee have not resolved it. Which Queensland government office provides formal dispute resolution services such as conciliation and adjudication for body corporate disputes?",
+        "options": [
+          "Queensland Treasury Corporation",
+          "Department of Transport and Main Roads",
+          "Residential Tenancies Authority (RTA)",
+          "Queensland Building and Construction Commission (QBCC)",
+          "Office of the Commissioner for BCCM"
+        ],
+        "correct": 4
+      }
+    ]
   }
 ];
