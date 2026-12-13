@@ -129,15 +129,15 @@
     <button class="btn red" id="b-save">Save certificate</button>
     <button class="btn hide" id="b-share">Share certificate</button>
     <button class="btn" id="b-copy">Copy my result</button>
-    <button class="btn" id="b-home">Back to episodes</button>
+    <button class="btn" id="b-home">Back to stages</button>
     
-    <p class="count" style="justify-content:center">Back tomorrow for the next episode.</p>
+    <p class="count" style="justify-content:center">The next level opens Monday.</p>
     <button class="link" id="b-out2">Sign out</button>
   </div>
 </div>
 
-<div class="wrap hide" id="boards" style="padding-top:0"><div class="card hide" id="players"><h2>Who’s played</h2><div id="plist"></div></div><div class="card hide" id="teaser"><h2 id="tz-h"></h2><img id="tz-i" alt="" style="width:100%;display:block;border:3px solid #111;border-radius:8px"></div><div class="card"><h2>Today</h2><div id="board"><p>Nobody has finished yet.</p></div></div>
-  <div class="card"><h2>This week</h2><div id="week"><p>Nobody has finished yet.</p></div></div></div>
+<div class="wrap hide" id="boards" style="padding-top:0"><div class="card hide" id="players"><h2>Who’s played</h2><div id="plist"></div></div><div class="card hide" id="teaser"><h2 id="tz-h"></h2><img id="tz-i" alt="" style="width:100%;display:block;border:3px solid #111;border-radius:8px"></div><div id="lvsel" class="hide" style="margin-bottom:12px"><select id="lvpick" style="width:100%;font:inherit;font-weight:800;font-size:17px;padding:10px;border:4px solid #111;border-radius:10px;background:#fff"></select></div>
+  <div id="lb"></div></div>
 <script>
 const $ = id => document.getElementById(id);
 const SCREENS = ['s-login', 's-home', 's-video', 's-scn', 's-q', 's-res'];
@@ -163,31 +163,34 @@ async function home() {
   today = await api('/api/crystal/today');
   teaserInfo = today.teaser; renderTeaser();
   $('hi').textContent = 'G’day, ' + me;
-  const left = today.episodes.filter(e => e.state !== 'done').length;
+  const all = today.levels.flatMap(l => l.stages).filter(x => !x.coming);
+  const left = all.filter(e => e.state !== 'done').length;
   $('home-p').textContent = today.weekend ? 'Back Monday.'
-    : !today.episodes.length ? (today.nextLaunch ? 'Starts ' + new Date(today.nextLaunch + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long' }) + '.' : 'Nothing on yet.')
-    : today.admin ? 'Demo mode. Every episode, replay any time. You’re kept off the leaderboards.'
-    : left ? 'Watch the episode all the way through, then the quiz starts straight away. Catch up on any you’ve missed this week, until Friday.'
-    : 'You’re all caught up.';
+    : !today.levels.length ? (today.nextLaunch ? 'Starts ' + new Date(today.nextLaunch + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long' }) + '.' : 'Nothing on yet.')
+    : today.admin ? 'Demo mode. Every stage, replay any time. You’re kept off the leaderboards.'
+    : left ? 'Watch each episode all the way through, then the quiz starts straight away. Do the stages as fast as you like this week. The next level opens Monday.'
+    : 'You’ve done every stage open so far.';
   const box = $('eps'); box.innerHTML = '';
-  let lastWeek = 0;
-  today.episodes.forEach(e => {
-    if (today.weekend && e.state !== 'done') return;
-    if (e.week !== lastWeek) { lastWeek = e.week; const w = document.createElement('p'); w.className = 'count'; w.textContent = 'Week ' + e.week; box.appendChild(w); }
-    const c = document.createElement('div'); c.className = 'card';
-    const t = document.createElement('h2'); t.textContent = 'Episode ' + e.id;
-    const p = document.createElement('p');
-    p.textContent = new Date(e.launch + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' }) + (e.state === 'done' ? ' · you scored ' + e.score + '/' + e.total : '');
-    c.appendChild(t); c.appendChild(p);
-    const add = (label, red, fn) => {
-      const b = document.createElement('button'); b.className = 'btn' + (red ? ' red' : ''); b.style.marginBottom = '10px'; b.textContent = label;
-      b.onclick = async () => { b.disabled = true; try { await fn(); } catch (x) { err(x.message); } b.disabled = false; };
-      c.appendChild(b);
-    };
-    if (e.state === 'done') { add('See result', false, () => results(e.id)); if (today.admin) add('Play again', true, () => watch(e.id)); }
-    else if (e.state === 'playing') add('Carry on', true, () => question());
-    else add('Watch episode', true, () => watch(e.id));
-    box.appendChild(c);
+  today.levels.forEach(lv => {
+    const w = document.createElement('p'); w.className = 'count'; w.textContent = 'Level ' + lv.level; box.appendChild(w);
+    lv.stages.forEach(e => {
+      if (today.weekend && e.state !== 'done') return;
+      const c = document.createElement('div'); c.className = 'card';
+      const t = document.createElement('h2'); t.textContent = 'Stage ' + e.stage;
+      const p = document.createElement('p');
+      p.textContent = e.coming ? 'Coming soon' : e.state === 'done' ? 'You scored ' + e.score + '/' + e.total : '';
+      c.appendChild(t); if (p.textContent) c.appendChild(p);
+      const add = (label, red, fn) => {
+        const b = document.createElement('button'); b.className = 'btn' + (red ? ' red' : ''); b.style.marginBottom = '10px'; b.textContent = label;
+        b.onclick = async () => { b.disabled = true; try { await fn(); } catch (x) { err(x.message); } b.disabled = false; };
+        c.appendChild(b);
+      };
+      if (e.coming) { /* nothing to press yet */ }
+      else if (e.state === 'done') { add('See result', false, () => results(e.id)); if (today.admin) add('Play again', true, () => watch(e.id)); }
+      else if (e.state === 'playing') add('Carry on', true, () => question());
+      else add('Watch episode', true, () => watch(e.id));
+      box.appendChild(c);
+    });
   });
   show('s-home'); loadBoards(); loadPlayers();
 }
@@ -275,21 +278,33 @@ async function submit(choice, btn) {
 }
 
 // ---- Results, certificate, leaderboard ----
+let boardLevel = null;
 function renderBoards(r) {
   const fmt = ms => (ms / 1000).toFixed(1) + 's';
-  const fill = (id, list, f) => {
-    const box = $(id); box.innerHTML = '';
-    if (!list.length) { box.innerHTML = '<p>Nobody has finished yet.</p>'; return; }
+  const lb = $('lb'); lb.innerHTML = '';
+  const sel = $('lvsel'), pick = $('lvpick');
+  if (r.levels && r.levels.length > 1) {
+    pick.innerHTML = ''; r.levels.forEach(L => { const o = document.createElement('option'); o.value = L; o.textContent = 'Level ' + L + ' leaderboards'; if (L === r.level) o.selected = true; pick.appendChild(o); });
+    sel.classList.remove('hide');
+  } else sel.classList.add('hide');
+  boardLevel = r.level;
+  const card = (title, list, f, nameFn) => {
+    const c = document.createElement('div'); c.className = 'card';
+    const h = document.createElement('h2'); h.textContent = title; c.appendChild(h);
+    if (!list.length) { const p = document.createElement('p'); p.textContent = 'Nobody has finished yet.'; c.appendChild(p); }
     list.forEach((p, i) => {
       const d = document.createElement('div'); d.className = 'row' + (p.me ? ' me' : '');
       d.innerHTML = '<span class="rk">' + (i + 1) + '</span><span class="nm"></span><span class="sc">' + f(p) + '</span><span class="tm">' + fmt(p.totalMs) + '</span>';
-      d.querySelector('.nm').textContent = p.name + (p.days > 1 ? ' (' + p.days + ' eps)' : '');
-      box.appendChild(d);
+      d.querySelector('.nm').textContent = nameFn(p);
+      c.appendChild(d);
     });
+    lb.appendChild(c);
   };
-  fill('board', r.board, p => p.score + '/5');
-  fill('week', r.week, p => p.score);
+  if (!r.level) return;
+  card('Level ' + r.level, r.levelBoard, p => p.score, p => p.name + (p.stages > 1 ? ' (' + p.stages + ' stages)' : ''));
+  r.stages.forEach(st => card('Level ' + r.level + ' · Stage ' + st.stage, st.board, p => p.score + '/5', p => p.name));
 }
+$('lvpick').onchange = async () => { try { renderBoards(await api('/api/crystal/board?level=' + $('lvpick').value)); } catch (_) {} };
 async function loadPlayers() {
   const box = $('players');
   if (!today || !today.admin) return box.classList.add('hide');
@@ -301,7 +316,7 @@ async function loadPlayers() {
       if (p.day !== day) { day = p.day; const d = document.createElement('p'); d.style.fontWeight = '900'; d.style.margin = '10px 0 4px'; d.textContent = new Date(day + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' }); out.appendChild(d); }
       const r = document.createElement('div'); r.className = 'row'; r.style.fontSize = '14px';
       const n = document.createElement('span'); n.className = 'nm'; n.textContent = p.name + ' · ' + p.email;
-      const e = document.createElement('span'); e.className = 'tm'; e.style.width = 'auto'; e.textContent = 'Ep ' + p.quiz + (p.score === null ? ' (started)' : ' · ' + p.score + '/5');
+      const e = document.createElement('span'); e.className = 'tm'; e.style.width = 'auto'; e.textContent = 'L' + p.level + ' S' + p.stage + (p.score === null ? ' (started)' : ' · ' + p.score + '/5');
       r.appendChild(n); r.appendChild(e); out.appendChild(r);
     });
     box.classList.remove('hide');
@@ -343,7 +358,7 @@ function drawCert(r) {
   while (x.measureText(r.name).width > W - 200 && size > 30) { size -= 4; x.font = '900 ' + size + 'px Impact, "Arial Black", sans-serif'; }
   outlined(r.name, W / 2, 360, size, '#fff');
   x.fillStyle = '#111'; x.font = '600 26px "Trebuchet MS", Arial, sans-serif';
-  x.fillText('completed the quiz and scored', W / 2, 425);
+  x.fillText('completed Level ' + r.level + ', Stage ' + r.stage + ' and scored', W / 2, 425);
   outlined(r.score + ' / ' + r.total, W / 2, 520, 100, '#e53935');
   const d = new Date(r.day + 'T12:00:00');
   x.fillStyle = '#111'; x.font = '700 26px "Trebuchet MS", Arial, sans-serif';
@@ -359,7 +374,7 @@ $('b-save').onclick = async () => {
 $('b-copy').onclick = async () => {
   const r = lastRes; if (!r) return;
   const day = new Date(r.day + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
-  const txt = 'Crystal Springs CTS, ' + day + ': ' + r.score + '/' + r.total + ' in ' + (r.totalMs / 1000).toFixed(1) + 's\n' + location.origin;
+  const txt = 'Crystal Springs CTS, Level ' + r.level + ' Stage ' + r.stage + ', ' + day + ': ' + r.score + '/' + r.total + ' in ' + (r.totalMs / 1000).toFixed(1) + 's\n' + location.origin;
   try { await navigator.clipboard.writeText(txt); }
   catch (_) { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (__) {} t.remove(); }
   $('b-copy').textContent = 'Copied!'; setTimeout(() => { $('b-copy').textContent = 'Copy my result'; }, 2000);

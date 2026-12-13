@@ -1,5 +1,7 @@
 // Crystal Springs CTS quizzes. Server-side only: the answers never go to the browser.
-// `launch` is the Brisbane date the quiz goes live (weekdays only, 5 a week).
+// Stages and levels: quiz id 1-5 = Level 1 (stages 1-5), 6-10 = Level 2, and so on.
+// A level opens on a Monday (Brisbane), a week after the one before; all its stages open together.
+// `launch` only needs to be the Monday of the quiz's level (Level 1 = the first quiz's Monday).
 // `correct` is the index (0-based) of the right option.
 module.exports = [
   {
@@ -68,7 +70,7 @@ module.exports = [
   },
   {
     "id": 2,
-    "launch": "2026-12-15",
+    "launch": "2026-12-14",
     "video": "ep2.mp4",
     "videoSeconds": 73,
     "scenario": "The caretaking agreement says the pool must be cleaned, skimmed and vacuumed weekly. The caretaker’s log shows a clean on Thursday 1 October. The pool was filthy all weekend, so on Monday 5 October the committee secretary told the manager to instruct daily cleaning from tomorrow. There’s no variation or committee resolution changing the duty.",
@@ -127,7 +129,7 @@ module.exports = [
   },
   {
     "id": 3,
-    "launch": "2026-12-16",
+    "launch": "2026-12-14",
     "video": "ep3.mp4",
     "videoSeconds": 70,
     "scenario": "Upper East Side Residences CTS 34587 is a 20-lot scheme under the Standard Module, with equal lot entitlements. Its financial year ends on 30 June. On Monday 8 September the committee gives notice of its annual general meeting. Two lot owners have levies that are overdue and still unpaid. The agenda has two motions: build a new BBQ pergola on the common property for $50,000, and sell a small strip of common property to the neighbour.",
@@ -186,7 +188,7 @@ module.exports = [
   },
   {
     "id": 4,
-    "launch": "2026-12-17",
+    "launch": "2026-12-14",
     "video": "ep4.mp4",
     "videoSeconds": 53,
     "scenario": "Palm Court (Townsville) is a 24-lot residential scheme under the Standard Module. Its Community Management Statement (CMS) is standard and gives no one exclusive use of the exterior walls. The committee can spend up to $200 per lot on a single item without a general meeting. Sam, the owner of Lot 5, wants to mount a $2,400 split-system air conditioner condenser on the common-property exterior wall outside his balcony, with no structural changes. Later that summer, a storm slips a common-property roof tile above his balcony and rain drips onto the floor. A licensed roofer quotes $650 to reseat it. In October, the committee also wants to repaint the peeling front entry gate for $5,500 from the administrative fund. A few months on, another owner complains that Sam’s new condenser vibrates loudly at night. Sam says it is quiet and complies with all the rules.",

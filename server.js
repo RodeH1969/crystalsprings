@@ -79,23 +79,33 @@ app.post('/api/crystal/logout', (req, res) => { res.clearCookie(CRYSTAL_COOKIE, 
 
 
 // ---------------------------------------------------------------------------
-// Crystal Springs CTS — daily play. Episode video, scenario, 5 timed
-// multiple-choice questions (20s each, timed by the server), score,
-// certificate, leaderboard. One go per name per Brisbane day. No right/wrong
-// feedback is ever sent back during the quiz. Answers live in
-// data/crystalQuizzes.js and never leave the server.
+// Crystal Springs CTS — levels and stages. Each episode + quiz is a STAGE; five
+// stages make a LEVEL. All five stages of a level open together on its Monday
+// (Brisbane) and can be played as fast as people like that week; the next level
+// opens the following Monday. Each stage: episode video, scenario, 5 timed
+// multiple-choice questions (30s each, timed by the server), score, certificate.
+// Leaderboards: one per stage and one per level (score, then total time).
+// One go per person per stage. Answers live in data/crystalQuizzes.js and
+// never leave the server. Per-question times are kept in the attempt's answers.
 // ---------------------------------------------------------------------------
 const fs = require('fs');
-const crystalQuizzes = require('./data/crystalQuizzes').slice().sort((a, b) => (a.launch < b.launch ? -1 : 1));
+const crystalQuizzes = require('./data/crystalQuizzes').slice().sort((a, b) => a.id - b.id);
+const CQ_PER_LEVEL = 5;
 const CQ_MS = 30000, CQ_GRACE = 1500;
 const cqToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
 const cqMonday = day => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 // Playing runs Monday to Friday (Brisbane). Weekends are closed; results and boards stay viewable.
 const cqWeekend = () => { const d = new Date(cqToday() + 'T12:00:00Z').getUTCDay(); return d === 0 || d === 6; };
-const cqLaunched = () => crystalQuizzes.filter(q => q.launch <= cqToday());
-// Everything launched since Monday (Brisbane) stays playable until Sunday: catch-up allowed.
-const cqWeek = () => { const m = cqMonday(cqToday()); return cqLaunched().filter(q => q.launch >= m); };
-const cqLatest = () => { const l = cqLaunched(); return l[l.length - 1] || null; };
+const cqLevelOf = q => Math.ceil(q.id / CQ_PER_LEVEL);
+const cqStageOf = q => ((q.id - 1) % CQ_PER_LEVEL) + 1;
+const cqAddDays = (day, n) => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// Level 1 opens on the Monday of the first quiz's launch date; each level opens a week after the last.
+const cqLevelStart = level => cqAddDays(cqMonday(crystalQuizzes[0].launch), 7 * (level - 1));
+const cqLaunched = () => crystalQuizzes.filter(q => cqLevelStart(cqLevelOf(q)) <= cqToday());
+// This week's level: every stage of it is playable from Monday to Friday.
+const cqWeek = () => { const m = cqMonday(cqToday()); return cqLaunched().filter(q => cqLevelStart(cqLevelOf(q)) >= m); };
+// The level the boards show by default: this week's, else the latest one that has opened.
+const cqCurrentLevel = () => { const w = cqWeek(); if (w.length) return cqLevelOf(w[0]); const l = cqLaunched(); return l.length ? cqLevelOf(l[l.length - 1]) : null; };
 // One person = one email. name_key holds the lowercase email (admin demo plays get an 'admin:' prefix).
 const cqKey = req => (req.crystalUser.admin ? 'admin:' : '') + req.crystalUser.email;
 const cqPlayable = req => (req.crystalUser.admin ? crystalQuizzes : cqWeek());
@@ -150,20 +160,27 @@ async function cqFinish(att, quiz) {
 
 app.get('/api/crystal/today', requireCrystal, cqWrap(async (req, res) => {
   const list = await cqMine(req);
-  const episodes = cqPlayable(req).map(q => {
-    const a = list.find(x => x.quiz_id === q.id);
-    const state = !a ? 'new' : a.finished_at ? 'done' : a.started_at ? 'playing' : 'new';
-    const week = Math.round((new Date(cqMonday(q.launch) + 'T12:00:00Z') - new Date(cqMonday(crystalQuizzes[0].launch) + 'T12:00:00Z')) / 604800000) + 1;
-    return { id: q.id, launch: q.launch, week, state, score: a && a.finished_at ? a.score : null, total: q.questions.length };
-  });
-  const nxt = crystalQuizzes.find(q => q.launch > cqToday());
-  const teaser = nxt && fs.existsSync(cqTeaserFile(nxt.id)) ? { id: nxt.id, launch: nxt.launch } : null;
-  res.json({ episodes, teaser, nextLaunch: nxt ? nxt.launch : null, admin: !!req.crystalUser.admin, weekend: cqWeekend() && !req.crystalUser.admin });
+  const quizzes = cqPlayable(req);
+  const levelNums = [...new Set(quizzes.map(cqLevelOf))].sort((a, b) => a - b);
+  const levels = levelNums.map(L => ({
+    level: L,
+    start: cqLevelStart(L),
+    stages: Array.from({ length: CQ_PER_LEVEL }, (_, i) => {
+      const q = crystalQuizzes.find(x => cqLevelOf(x) === L && cqStageOf(x) === i + 1);
+      if (!q || !quizzes.includes(q)) return { stage: i + 1, coming: true };
+      const a = list.find(x => x.quiz_id === q.id);
+      const state = !a ? 'new' : a.finished_at ? 'done' : a.started_at ? 'playing' : 'new';
+      return { stage: i + 1, id: q.id, state, score: a && a.finished_at ? a.score : null, total: q.questions.length };
+    }),
+  }));
+  const nxt = crystalQuizzes.find(q => cqLevelStart(cqLevelOf(q)) > cqToday());
+  const teaser = nxt && fs.existsSync(cqTeaserFile(nxt.id)) ? { id: nxt.id, launch: cqLevelStart(cqLevelOf(nxt)) } : null;
+  res.json({ levels, teaser, nextLaunch: nxt ? cqLevelStart(cqLevelOf(nxt)) : null, admin: !!req.crystalUser.admin, weekend: cqWeekend() && !req.crystalUser.admin });
 }));
 
 app.get('/api/crystal/teaser/:id', requireCrystal, cqWrap(async (req, res) => {
   const q = cqById(Number(req.params.id));
-  if (!q || q.launch <= cqToday() || !fs.existsSync(cqTeaserFile(q.id))) return res.status(404).end();
+  if (!q || cqLevelStart(cqLevelOf(q)) <= cqToday() || !fs.existsSync(cqTeaserFile(q.id))) return res.status(404).end();
   res.sendFile(cqTeaserFile(q.id));
 }));
 
@@ -240,30 +257,28 @@ app.post('/api/crystal/answer', requireCrystal, cqWrap(async (req, res) => {
   res.json({ done: false, ...fb });
 }));
 
-// Daily board = the newest quiz. Week board = everything launched since Monday, summed.
-async function cqBoards(me) {
-  const latest = cqLatest();
-  let board = [];
-  if (latest) {
-    const { data, error } = await cqTable().select('name,name_key,score,total_ms').eq('quiz_id', latest.id).not('finished_at', 'is', null).not('name_key', 'like', 'admin:%')
-      .order('score', { ascending: false }).order('total_ms', { ascending: true }).limit(100);
-    if (error) throw error;
-    board = data.map(r => ({ name: r.name, score: r.score, totalMs: r.total_ms, me: r.name_key === me }));
+// Boards for one level: a board for each stage, and a level board that adds up
+// every stage a person has finished (score first, then total time).
+async function cqBoards(me, wantLevel) {
+  const open = [...new Set(cqLaunched().map(cqLevelOf))].sort((a, b) => a - b);
+  const level = open.includes(wantLevel) ? wantLevel : cqCurrentLevel();
+  if (!level) return { level: null, levels: open, stages: [], levelBoard: [] };
+  const quizzes = crystalQuizzes.filter(q => cqLevelOf(q) === level);
+  const { data, error } = await cqTable().select('name,name_key,quiz_id,score,total_ms').in('quiz_id', quizzes.map(q => q.id))
+    .not('finished_at', 'is', null).not('name_key', 'like', 'admin:%').limit(10000);
+  if (error) throw error;
+  const rank = (a, b) => b.score - a.score || a.totalMs - b.totalMs;
+  const stages = quizzes.map(q => ({
+    stage: cqStageOf(q), id: q.id,
+    board: data.filter(r => r.quiz_id === q.id).map(r => ({ name: r.name, score: r.score, totalMs: r.total_ms, me: r.name_key === me })).sort(rank).slice(0, 100),
+  }));
+  const tot = {};
+  for (const r of data) {
+    const t = tot[r.name_key] || (tot[r.name_key] = { name: r.name, score: 0, totalMs: 0, stages: 0 });
+    t.score += r.score; t.totalMs += r.total_ms; t.stages += 1;
   }
-  const ids = cqWeek().map(q => q.id);
-  let week = [];
-  if (ids.length) {
-    const wk = await cqTable().select('name,name_key,score,total_ms').in('quiz_id', ids).not('finished_at', 'is', null).not('name_key', 'like', 'admin:%').limit(5000);
-    if (wk.error) throw wk.error;
-    const tot = {};
-    for (const r of wk.data) {
-      const t = tot[r.name_key] || (tot[r.name_key] = { name: r.name, score: 0, totalMs: 0, days: 0 });
-      t.score += r.score; t.totalMs += r.total_ms; t.days += 1;
-    }
-    week = Object.keys(tot).map(k => ({ ...tot[k], me: k === me }))
-      .sort((a, b) => b.score - a.score || a.totalMs - b.totalMs).slice(0, 100);
-  }
-  return { board, week };
+  const levelBoard = Object.keys(tot).map(k => ({ ...tot[k], me: k === me })).sort(rank).slice(0, 100);
+  return { level, levels: open, stages, levelBoard };
 }
 
 // Admin only: who has played, newest first (for knowing who took part each day).
@@ -272,11 +287,11 @@ app.get('/api/crystal/players', requireCrystal, cqWrap(async (req, res) => {
   const { data, error } = await cqTable().select('name,name_key,quiz_id,day,score,finished_at,created_at').not('name_key', 'like', 'admin:%')
     .order('created_at', { ascending: false }).limit(500);
   if (error) throw error;
-  res.json(data.map(r => ({ name: r.name, email: r.name_key, quiz: r.quiz_id, day: r.day, score: r.finished_at ? r.score : null })));
+  res.json(data.map(r => { const q = cqById(r.quiz_id); return { name: r.name, email: r.name_key, level: q ? cqLevelOf(q) : null, stage: q ? cqStageOf(q) : null, day: r.day, score: r.finished_at ? r.score : null }; }));
 }));
 
 app.get('/api/crystal/board', requireCrystal, cqWrap(async (req, res) => {
-  res.json(await cqBoards(req.crystalUser.email));
+  res.json(await cqBoards(req.crystalUser.email, Number(req.query.level)));
 }));
 
 app.get('/api/crystal/result', requireCrystal, cqWrap(async (req, res) => {
@@ -285,8 +300,8 @@ app.get('/api/crystal/result', requireCrystal, cqWrap(async (req, res) => {
   const att = want ? list.find(a => a.quiz_id === want) : list.sort((a, b) => (a.finished_at < b.finished_at ? 1 : -1))[0];
   if (!att) return res.status(409).json({ error: 'Finish the quiz first.' });
   const quiz = cqById(att.quiz_id);
-  const b = await cqBoards(req.crystalUser.email);
-  res.json({ name: att.name, day: quiz.launch, score: att.score, total: quiz.questions.length, totalMs: att.total_ms, ...b });
+  const b = await cqBoards(req.crystalUser.email, cqLevelOf(quiz));
+  res.json({ name: att.name, day: att.day, level: cqLevelOf(quiz), stage: cqStageOf(quiz), score: att.score, total: quiz.questions.length, totalMs: att.total_ms, ...b });
 }));
 
 const PORT = process.env.PORT || 3000;
