@@ -214,9 +214,9 @@ module.exports = [
         "correct": 0
       },
       {
-        "q": "In October, the Palm Court committee wants to spend $1,800 from the administrative fund to repaint the peeling front entry gate on common property. Under the Standard Module, the committee’s spending limit without a general meeting is calculated using a per-lot formula multiplied by the number of lots in the scheme. What must the committee do if $1,800 exceeds its Standard Module spending limit for a single item?",
+        "q": "In October, the Palm Court committee wants to spend $5,500 from the administrative fund to repaint the peeling front entry gate on common property. Under the Standard Module, the committee’s spending limit without a general meeting is calculated using a per-lot formula multiplied by the number of lots in the scheme. What must the committee do if $5,500 exceeds its Standard Module spending limit for a single item?",
         "options": [
-          "Split the invoice into three separate $600 payments",
+          "Split the invoice into three separate payments",
           "Borrow the difference from the sinking fund without notice",
           "Wait until the following financial year to pay the painter",
           "Seek general meeting approval",
