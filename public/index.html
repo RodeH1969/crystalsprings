@@ -109,7 +109,7 @@
 
   <div id="s-scn" class="hide">
     <div class="card"><h2>The scenario</h2><p id="scn-t" style="white-space:pre-line"></p></div>
-    <p class="count" style="justify-content:center">5 questions. 30 seconds each.</p>
+    <p class="count" style="justify-content:center">5 questions. 30 seconds each. One go only.</p>
     <button class="btn red" id="b-q1">Start question 1</button>
   </div>
 
@@ -171,7 +171,7 @@ async function home() {
   $('home-p').textContent = today.weekend ? 'Back Monday.'
     : !today.levels.length ? (today.nextLaunch ? 'Starts ' + new Date(today.nextLaunch + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long' }) + '.' : 'Nothing on yet.')
     : today.admin ? 'Demo mode. Every stage, replay any time. You’re kept off the leaderboards.'
-    : left ? 'Welcome to Crystal Springs CTS. This is Level ' + today.levels[0].level + ', the week of ' + dlong(today.levels[0].start) + '. Five stages, each one an episode and a quiz.\n\nWatch each episode all the way through and the quiz starts straight away. Play the stages as fast as you like, Monday to Friday this week.\n\nStage 5 is the finale and counts double. Top of the level board is the Champ, and the top 3 win a coffee voucher.\n\nLevel ' + (today.levels[0].level + 1) + ' opens ' + dlong(today.nextOpen, 1) + '. Good luck!'
+    : left ? 'Welcome to Crystal Springs CTS. This is Level ' + today.levels[0].level + ', the week of ' + dlong(today.levels[0].start) + '. Five stages, each one an episode and a quiz.\n\nWatch each episode all the way through and the quiz starts straight away. Play the stages as fast as you like, Monday to Friday this week. You get one go at each stage, so if you leave a quiz part-way it’s scored as it stands.\n\nStage 5 is the finale and counts double. Top of the level board is the Champ, and the top 3 win a coffee voucher.\n\nLevel ' + (today.levels[0].level + 1) + ' opens ' + dlong(today.nextOpen, 1) + '. Good luck!'
     : 'You’ve done every stage open so far.';
   const box = $('eps'); box.innerHTML = '';
   today.levels.forEach(lv => {

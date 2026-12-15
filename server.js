@@ -162,7 +162,26 @@ async function cqFinish(att, quiz) {
   await cqSave(att.id, { answers: att.answers, q_index: att.q_index, q_shown_at: null, score: att.score, total_ms: att.total_ms, finished_at: att.finished_at });
 }
 
+// One go only. If a player leaves a quiz part-way, it is scored as it stands: what they
+// answered counts, everything else is wrong and costs the full 30 seconds. No retry.
+async function cqForfeit(att, quiz) {
+  const now = Date.now();
+  if (att.q_index < quiz.questions.length && att.q_shown_at) {
+    att.answers = att.answers.concat([{ c: null, ms: Math.min(now - new Date(att.q_shown_at).getTime(), CQ_MS) }]);
+    att.q_index += 1; att.q_shown_at = null;
+  }
+  while (att.q_index < quiz.questions.length) { att.answers = att.answers.concat([{ c: null, ms: CQ_MS }]); att.q_index += 1; }
+  await cqFinish(att, quiz);
+}
+async function cqForfeitOpen(req) {
+  if (req.crystalUser.admin) return;
+  const { data, error } = await cqTable().select('*').eq('name_key', cqKey(req)).not('started_at', 'is', null).is('finished_at', null);
+  if (error) throw error;
+  for (const att of data) { const quiz = cqById(att.quiz_id); if (quiz) await cqForfeit(att, quiz); }
+}
+
 app.get('/api/crystal/today', requireCrystal, cqWrap(async (req, res) => {
+  await cqForfeitOpen(req);
   const list = await cqMine(req);
   const quizzes = cqPlayable(req);
   const levelNums = [...new Set(quizzes.map(cqLevelOf))].sort((a, b) => a - b);
@@ -205,6 +224,7 @@ app.post('/api/crystal/watch', requireCrystal, cqWrap(async (req, res) => {
     const { error: de2 } = await cqTable().delete().eq('name_key', cqKey(req)).is('finished_at', null);
     if (de2) throw de2;
   }
+  await cqForfeitOpen(req);
   const list = await cqMine(req);
   const mine = list.find(a => a.quiz_id === quiz.id);
   if (mine && mine.finished_at) return res.status(409).json({ error: 'You’ve already done that one.' });
