@@ -45,6 +45,15 @@ function requireCrystal(req, res, next) {
   req.crystalUser = { name: u.name, email: u.email, admin: u.admin };
   next();
 }
+// Guests: 50 codes worked out from the password (nothing stored). Guest N signs in with code N. Admin can see the list.
+const CRYSTAL_GUESTS = 50;
+function crystalGuestCodes() {
+  const al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({ length: CRYSTAL_GUESTS }, (_, i) => {
+    const h = crypto.createHmac('sha256', 'guest:' + CRYSTAL_PASSWORD).update('guest ' + (i + 1)).digest();
+    return Array.from({ length: 6 }, (_, k) => al[h[k] % al.length]).join('');
+  });
+}
 const crystalTries = new Map(); // ip -> [timestamps]; 8 tries per 10 minutes
 
 
@@ -54,6 +63,15 @@ app.post('/api/crystal/login', (req, res) => {
   const now = Date.now();
   const tries = (crystalTries.get(ip) || []).filter(t => now - t < 600000);
   if (tries.length >= 8) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
+  const gcode = String((req.body && req.body.code) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (gcode) { // guest: just a code, no email
+    const n = crystalGuestCodes().findIndex(c => c === gcode) + 1;
+    if (!n) { tries.push(now); crystalTries.set(ip, tries); return res.status(401).json({ error: 'That code isn’t right.' }); }
+    const gname = 'Guest ' + n;
+    const gp = Buffer.from(JSON.stringify({ n: gname, e: 'guest:' + n, x: now + CRYSTAL_DAYS * 86400000, a: 0 })).toString('base64url');
+    res.cookie(CRYSTAL_COOKIE, gp + '.' + crystalSign(gp), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: CRYSTAL_DAYS * 86400000, path: '/' });
+    return res.json({ ok: true, name: gname, admin: false });
+  }
   const name = String((req.body && req.body.name) || '').trim().replace(/\s+/g, ' ').slice(0, 30);
   const password = String((req.body && req.body.password) || '');
   const email = String((req.body && req.body.email) || '').trim().toLowerCase().slice(0, 100);
@@ -74,6 +92,10 @@ app.post('/api/crystal/login', (req, res) => {
   res.json({ ok: true, name, admin: isAdmin });
 });
 
+app.get('/api/crystal/guest-codes', requireCrystal, (req, res) => {
+  if (!req.crystalUser.admin) return res.status(403).json({ error: 'No.' });
+  res.json(crystalGuestCodes().map((code, i) => ({ name: 'Guest ' + (i + 1), code })));
+});
 app.get('/api/crystal/me', requireCrystal, (req, res) => res.json(req.crystalUser));
 app.post('/api/crystal/logout', (req, res) => { res.clearCookie(CRYSTAL_COOKIE, { path: '/' }); res.json({ ok: true }); });
 
@@ -291,7 +313,7 @@ async function cqBoards(me, wantLevel) {
   if (!level) return { level: null, levels: open, stages: [], levelBoard: [] };
   const quizzes = crystalQuizzes.filter(q => cqLevelOf(q) === level);
   const { data, error } = await cqTable().select('name,name_key,quiz_id,score,total_ms').in('quiz_id', quizzes.map(q => q.id))
-    .not('finished_at', 'is', null).not('name_key', 'like', 'admin:%').limit(10000);
+    .not('finished_at', 'is', null).not('name_key', 'like', 'admin:%').not('name_key', 'like', 'guest:%').limit(10000);
   if (error) throw error;
   const rank = (a, b) => b.score - a.score || a.totalMs - b.totalMs;
   const stages = quizzes.map(q => ({
