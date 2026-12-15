@@ -104,6 +104,7 @@
       <video id="v" playsinline webkit-playsinline preload="auto" disablePictureInPicture controlsList="nodownload noplaybackrate noremoteplayback"></video>
       <div class="over hide" id="v-over">Tap to keep watching</div>
     </div>
+    <button class="link" id="b-out3">Sign out</button>
   </div>
 
   <div id="s-scn" class="hide">
@@ -444,7 +445,7 @@ $('b-login').onclick = async () => {
 };
 $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('b-login').click(); });
 const out = async () => { try { await api('/api/crystal/logout', {}); } catch (_) {} location.reload(); };
-$('b-out').onclick = out; $('b-out2').onclick = out;
+$('b-out').onclick = out; $('b-out2').onclick = out; $('b-out3').onclick = out;
 fetch('/api/crystal/me').then(r => r.ok ? r.json() : null).then(u => { if (u) signedIn(u.name); });
 </script>
 </body>
