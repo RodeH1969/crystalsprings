@@ -329,7 +329,12 @@ async function loadPlayers() {
       const r = document.createElement('div'); r.className = 'row'; r.style.fontSize = '14px';
       const n = document.createElement('span'); n.className = 'nm'; n.textContent = p.name + ' · ' + p.email;
       const e = document.createElement('span'); e.className = 'tm'; e.style.width = 'auto'; e.textContent = 'L' + p.level + ' S' + p.stage + (p.score === null ? ' (started)' : ' · ' + p.score + '/5');
-      r.appendChild(n); r.appendChild(e); out.appendChild(r);
+      const x = document.createElement('button'); x.className = 'link'; x.textContent = 'Reset'; x.style.marginLeft = '8px';
+      x.onclick = async () => {
+        if (!confirm('Reset ' + p.name + ' Level ' + p.level + ' Stage ' + p.stage + ' to nothing? They can play it again.')) return;
+        try { await api('/api/crystal/reset', { email: p.email, quizId: p.quizId }); await loadPlayers(); loadBoards(); } catch (z) { err(z.message); }
+      };
+      r.appendChild(n); r.appendChild(e); r.appendChild(x); out.appendChild(r);
     });
     box.classList.remove('hide');
   } catch (_) { box.classList.add('hide'); }

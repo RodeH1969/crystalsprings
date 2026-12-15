@@ -314,7 +314,18 @@ app.get('/api/crystal/players', requireCrystal, cqWrap(async (req, res) => {
   const { data, error } = await cqTable().select('name,name_key,quiz_id,day,score,finished_at,created_at').not('name_key', 'like', 'admin:%')
     .order('created_at', { ascending: false }).limit(500);
   if (error) throw error;
-  res.json(data.map(r => { const q = cqById(r.quiz_id); return { name: r.name, email: r.name_key, level: q ? cqLevelOf(q) : null, stage: q ? cqStageOf(q) : null, day: r.day, score: r.finished_at ? r.score : null }; }));
+  res.json(data.map(r => { const q = cqById(r.quiz_id); return { name: r.name, email: r.name_key, quizId: r.quiz_id, level: q ? cqLevelOf(q) : null, stage: q ? cqStageOf(q) : null, day: r.day, score: r.finished_at ? r.score : null }; }));
+}));
+
+// Admin only: wipe one person's attempt at one stage so they can play it again.
+app.post('/api/crystal/reset', requireCrystal, cqWrap(async (req, res) => {
+  if (!req.crystalUser.admin) return res.status(403).json({ error: 'No.' });
+  const email = String((req.body && req.body.email) || '').trim().toLowerCase();
+  const quizId = Number(req.body && req.body.quizId);
+  if (!email || !cqById(quizId) || email.startsWith('admin:')) return res.status(400).json({ error: 'Bad request.' });
+  const { error } = await cqTable().delete().eq('name_key', email).eq('quiz_id', quizId);
+  if (error) throw error;
+  res.json({ ok: true });
 }));
 
 app.get('/api/crystal/board', requireCrystal, cqWrap(async (req, res) => {
