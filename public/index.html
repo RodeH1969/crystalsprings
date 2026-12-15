@@ -93,7 +93,7 @@
   <div id="s-home" class="hide">
     <div class="card">
       <h2 id="hi"></h2>
-      <p id="home-p"></p>
+      <p id="home-p" style="white-space:pre-line"></p>
     </div>
     <div id="eps"></div>
     <button class="link" id="b-out">Sign out</button>
@@ -132,7 +132,7 @@
     <button class="btn" id="b-copy">Copy my result</button>
     <button class="btn" id="b-home">Back to stages</button>
     
-    <p class="count" style="justify-content:center">The next level opens Monday.</p>
+    <p class="count" style="justify-content:center" id="next-open">The next level opens Monday.</p>
     <button class="link" id="b-out2">Sign out</button>
   </div>
 </div>
@@ -160,16 +160,18 @@ function renderTeaser() {
   $('tz-i').src = '/api/crystal/teaser/' + t.id;
   box.classList.remove('hide');
 }
+const dlong = (d, wd) => new Date(d + 'T12:00:00').toLocaleDateString('en-AU', { weekday: wd ? 'long' : undefined, day: 'numeric', month: 'long' });
 async function home() {
   today = await api('/api/crystal/today');
   teaserInfo = today.teaser; renderTeaser();
+  if (today.nextOpen) $('next-open').textContent = 'The next level opens ' + dlong(today.nextOpen, 1) + '.';
   $('hi').textContent = 'G’day, ' + me;
   const all = today.levels.flatMap(l => l.stages).filter(x => !x.coming);
   const left = all.filter(e => e.state !== 'done').length;
   $('home-p').textContent = today.weekend ? 'Back Monday.'
     : !today.levels.length ? (today.nextLaunch ? 'Starts ' + new Date(today.nextLaunch + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long' }) + '.' : 'Nothing on yet.')
     : today.admin ? 'Demo mode. Every stage, replay any time. You’re kept off the leaderboards.'
-    : left ? 'Watch each episode all the way through, then the quiz starts straight away. Do the stages as fast as you like this week. Stage 5 is the finale and counts double. Top 3 on the level board win a coffee voucher. The next level opens Monday.'
+    : left ? 'Welcome to Crystal Springs CTS. This is Level ' + today.levels[0].level + ', the week of ' + dlong(today.levels[0].start) + '. Five stages, each one an episode and a quiz.\n\nWatch each episode all the way through and the quiz starts straight away. Play the stages as fast as you like, Monday to Friday this week.\n\nStage 5 is the finale and counts double. Top of the level board is the Champ, and the top 3 win a coffee voucher.\n\nLevel ' + (today.levels[0].level + 1) + ' opens ' + dlong(today.nextOpen, 1) + '. Good luck!'
     : 'You’ve done every stage open so far.';
   const box = $('eps'); box.innerHTML = '';
   today.levels.forEach(lv => {

@@ -101,8 +101,10 @@ const cqWeekend = () => { const d = new Date(cqToday() + 'T12:00:00Z').getUTCDay
 const cqLevelOf = q => Math.ceil(q.id / CQ_PER_LEVEL);
 const cqStageOf = q => ((q.id - 1) % CQ_PER_LEVEL) + 1;
 const cqAddDays = (day, n) => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-// Level 1 opens on the Monday of the first quiz's launch date; each level opens a week after the last.
-const cqLevelStart = level => cqAddDays(cqMonday(crystalQuizzes[0].launch), 7 * (level - 1));
+// Level 1 opens on the Monday of the first quiz's launch date; each later level opens a week after the last unless set below.
+// Set a level's opening Monday here when it is not simply a week after the one before (e.g. the SSKB Christmas break).
+const CQ_LEVEL_OPENS = { 2: '2027-01-04' };
+const cqLevelStart = level => CQ_LEVEL_OPENS[level] || (level <= 1 ? cqMonday(crystalQuizzes[0].launch) : cqAddDays(cqLevelStart(level - 1), 7));
 const cqLaunched = () => crystalQuizzes.filter(q => cqLevelStart(cqLevelOf(q)) <= cqToday());
 // This week's level: every stage of it is playable from Monday to Friday.
 const cqWeek = () => { const m = cqMonday(cqToday()); return cqLaunched().filter(q => cqLevelStart(cqLevelOf(q)) >= m); };
@@ -179,7 +181,7 @@ app.get('/api/crystal/today', requireCrystal, cqWrap(async (req, res) => {
   levels.forEach(l => { l.complete = l.stages.every(x => x.state === 'done'); });
   const nxt = crystalQuizzes.find(q => cqLevelStart(cqLevelOf(q)) > cqToday());
   const teaser = nxt && fs.existsSync(cqTeaserFile(nxt.id)) ? { id: nxt.id, launch: cqLevelStart(cqLevelOf(nxt)) } : null;
-  res.json({ levels, teaser, nextLaunch: nxt ? cqLevelStart(cqLevelOf(nxt)) : null, admin: !!req.crystalUser.admin, weekend: cqWeekend() && !req.crystalUser.admin });
+  res.json({ levels, nextOpen: cqLevelStart((levelNums.length ? Math.max(...levelNums) : 0) + 1), teaser, nextLaunch: nxt ? cqLevelStart(cqLevelOf(nxt)) : null, admin: !!req.crystalUser.admin, weekend: cqWeekend() && !req.crystalUser.admin });
 }));
 
 app.get('/api/crystal/teaser/:id', requireCrystal, cqWrap(async (req, res) => {
