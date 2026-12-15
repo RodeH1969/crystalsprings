@@ -249,5 +249,69 @@ module.exports = [
         "correct": 4
       }
     ]
+  },
+  {
+    "id": 5,
+    "launch": "2026-12-14",
+    "video": "ep5.mp4",
+    "videoSeconds": 69,
+    "scenario": "The Salty Pelican is an 18-lot beachfront scheme in Surfers Paradise (Standard Module). Lot 9 hosts acoustic music on its courtyard patio until 11:30 PM on weekends, while Lot 14's tenant smokes cigarettes on the balcony directly above. Both lots complain about the other's noise and smoke drift.",
+    "questions": [
+      {
+        "q": "Under the BCCM Act, when does noise or smoke from a lot become an unlawful nuisance?",
+        "options": [
+          "When it damages common property",
+          "When it happens more than three times a month",
+          "When it substantially and unreasonably interferes with enjoyment",
+          "When two committee members witness it",
+          "When it breaks a police decibel limit"
+        ],
+        "correct": 2
+      },
+      {
+        "q": "The committee wants to pass a new by-law banning smoking on private balconies. What key limit applies under the BCCM Act?",
+        "options": [
+          "It cannot conflict with the Act or other laws",
+          "It requires 100% unanimous owner consent",
+          "It can only apply to common property",
+          "It expires after 12 months",
+          "It requires local council health approval"
+        ],
+        "correct": 0
+      },
+      {
+        "q": "Before any new by-law passes, Lot 9 keeps playing late-night music against an existing nuisance by-law. What is the committee's immediate formal step?",
+        "options": [
+          "Disconnect Lot 9's power",
+          "Add a $500 fine to Lot 9's levy notice",
+          "Suspend Lot 9's voting rights",
+          "Issue a formal contravention notice",
+          "Apply to the Supreme Court for eviction"
+        ],
+        "correct": 3
+      },
+      {
+        "q": "Lot 14's owner claims they aren't responsible because their tenant is the one smoking on the balcony. Who is legally required to comply with body corporate by-laws?",
+        "options": [
+          "The property manager only",
+          "Both the lot owner and the tenant",
+          "The building caretaker alone",
+          "Only the lot owner (tenants are exempt)",
+          "The Residential Tenancies Authority (RTA)"
+        ],
+        "correct": 1
+      },
+      {
+        "q": "Informal talks fail, and Lot 14 wants to lodge an adjudication application with the Commissioner for BCCM. What must they normally attempt first?",
+        "options": [
+          "Pay a QCAT security bond",
+          "Get a petition signed by 50% of owners",
+          "Wait six months from the first complaint",
+          "Hire a licensed acoustic engineer",
+          "Attempt conciliation or self-resolution first"
+        ],
+        "correct": 4
+      }
+    ]
   }
 ];
