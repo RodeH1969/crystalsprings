@@ -242,17 +242,30 @@ function playVideo() {
   v.play().catch(() => $('v-over').classList.remove('hide'));
 }
 
+// After the character has spoken, give people time to read before question 1 starts by itself.
+let readTimer = null;
+function readTime(text) {
+  const words = text.split(/\s+/).length;
+  let left = Math.max(20, Math.min(75, Math.round(words / 3 + 8)));
+  const b = $('b-q1'); b.classList.remove('hide');
+  clearInterval(readTimer);
+  const go = async () => { clearInterval(readTimer); b.textContent = 'Start question 1'; try { await question(); } catch (e) { err(e.message); } };
+  b.onclick = go;
+  const tick = () => { b.textContent = 'Start now (auto in ' + left + 's)'; if (left-- <= 0) go(); };
+  tick(); readTimer = setInterval(tick, 1000);
+}
 async function scenario() {
   const q = await api('/api/crystal/peek-scenario');
   $('scn-t').textContent = q.scenario;
-  const iv = $('iv'); iv.classList.add('hide'); iv.pause();
+  const iv = $('iv'); iv.classList.add('hide'); iv.pause(); clearInterval(readTimer);
+  $('b-q1').textContent = 'Start question 1'; $('b-q1').onclick = async () => { try { await question(); } catch (e) { err(e.message); } };
   $('b-q1').classList.remove('hide');
   show('s-scn');
   if (!q.intro) return;
   // A character walks in, says their line, and the questions start by themselves.
   $('b-q1').classList.add('hide'); iv.classList.remove('hide');
   iv.src = '/api/crystal/intro'; iv.controls = false; iv.oncontextmenu = e => e.preventDefault();
-  iv.onended = async () => { try { await question(); } catch (e) { err(e.message); $('b-q1').classList.remove('hide'); } };
+  iv.onended = () => readTime(q.scenario);
   iv.onerror = () => { $('b-q1').classList.remove('hide'); iv.classList.add('hide'); };
   iv.play().catch(() => { $('b-q1').classList.remove('hide'); }); // if the phone blocks it, the button is there
 }
