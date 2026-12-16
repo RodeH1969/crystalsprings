@@ -231,6 +231,13 @@ app.get('/api/crystal/teaser/:id', requireCrystal, cqWrap(async (req, res) => {
   res.sendFile(cqTeaserFile(q.id));
 }));
 
+// The character who walks in and introduces the quiz (optional per quiz).
+app.get('/api/crystal/intro', requireCrystal, cqWrap(async (req, res) => {
+  const { att, quiz } = await cqCtx(req);
+  if (!att || !quiz || !quiz.intro || !att.started_at) return res.status(403).json({ error: 'Not now.' });
+  res.sendFile(path.join(__dirname, 'data', 'crystal', quiz.intro));
+}));
+
 app.get('/api/crystal/video', requireCrystal, cqWrap(async (req, res) => {
   const { att, quiz } = await cqCtx(req);
   if (!att || !quiz || !att.watch_at) return res.status(403).json({ error: 'Not now.' });
@@ -273,7 +280,7 @@ app.post('/api/crystal/start', requireCrystal, cqWrap(async (req, res) => {
 app.get('/api/crystal/peek-scenario', requireCrystal, cqWrap(async (req, res) => {
   const { att, quiz } = await cqCtx(req);
   if (!att || !quiz || !att.started_at) return res.status(409).json({ error: 'Not now.' });
-  res.json({ scenario: quiz.scenario });
+  res.json({ scenario: quiz.scenario, intro: !!quiz.intro });
 }));
 
 app.get('/api/crystal/question', requireCrystal, cqWrap(async (req, res) => {

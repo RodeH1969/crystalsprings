@@ -5,7 +5,7 @@
 // `correct` is the index (0-based) of the right option.
 module.exports = [
   {
-    "id": 1,
+    "id": 1, "intro": "intro-1.mp4",
     "launch": "2026-12-14",
     "video": "ep1.mp4",
     "videoSeconds": 70,
@@ -69,7 +69,7 @@ module.exports = [
     ]
   },
   {
-    "id": 2,
+    "id": 2, "intro": "intro-2.mp4",
     "launch": "2026-12-14",
     "video": "ep2.mp4",
     "videoSeconds": 73,
@@ -128,7 +128,7 @@ module.exports = [
     ]
   },
   {
-    "id": 3,
+    "id": 3, "intro": "intro-3.mp4",
     "launch": "2026-12-14",
     "video": "ep3.mp4",
     "videoSeconds": 70,
@@ -187,7 +187,7 @@ module.exports = [
     ]
   },
   {
-    "id": 4,
+    "id": 4, "intro": "intro-4.mp4",
     "launch": "2026-12-14",
     "video": "ep4.mp4",
     "videoSeconds": 53,
@@ -251,7 +251,7 @@ module.exports = [
     ]
   },
   {
-    "id": 5,
+    "id": 5, "intro": "intro-5.mp4",
     "launch": "2026-12-14",
     "video": "ep5.mp4",
     "videoSeconds": 69,

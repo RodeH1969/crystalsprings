@@ -25,6 +25,9 @@
   .card p { margin: 0 0 10px; font-size: 16px; line-height: 1.4; }
   input { width: 100%; font: inherit; font-size: 17px; padding: 12px; border: 4px solid var(--ink); border-radius: 10px; background: #fff; margin-bottom: 10px; }
   input:focus { outline: 3px solid var(--yel); }
+  .scn-row { display: flex; gap: 12px; align-items: flex-start; }
+  .scn-row p { flex: 1; min-width: 0; margin: 0; }
+  #iv { width: 42%; max-width: 190px; flex: none; position: sticky; top: 8px; background: var(--cream); }
   .btn { display: block; width: 100%; font: inherit; font-weight: 900; font-size: 19px; text-transform: uppercase; letter-spacing: .03em; padding: 14px; border: 4px solid var(--ink); border-radius: 12px; background: var(--yel); color: var(--ink); box-shadow: 0 6px 0 var(--ink); cursor: pointer; margin: 0 0 14px; }
   .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
   .btn.red { background: var(--red); color: #fff; }
@@ -117,7 +120,9 @@
   </div>
 
   <div id="s-scn" class="hide">
-    <div class="card"><h2>The scenario</h2><p id="scn-t" style="white-space:pre-line"></p></div>
+    <div class="card"><h2>The scenario</h2>
+      <div class="scn-row"><video id="iv" class="hide" playsinline preload="auto" disablepictureinpicture></video><p id="scn-t" style="white-space:pre-line"></p></div>
+    </div>
     <p class="count" style="justify-content:center">5 questions. 30 seconds each. One go only.</p>
     <button class="btn red" id="b-q1">Start question 1</button>
   </div>
@@ -240,7 +245,16 @@ function playVideo() {
 async function scenario() {
   const q = await api('/api/crystal/peek-scenario');
   $('scn-t').textContent = q.scenario;
+  const iv = $('iv'); iv.classList.add('hide'); iv.pause();
+  $('b-q1').classList.remove('hide');
   show('s-scn');
+  if (!q.intro) return;
+  // A character walks in, says their line, and the questions start by themselves.
+  $('b-q1').classList.add('hide'); iv.classList.remove('hide');
+  iv.src = '/api/crystal/intro'; iv.controls = false; iv.oncontextmenu = e => e.preventDefault();
+  iv.onended = async () => { try { await question(); } catch (e) { err(e.message); $('b-q1').classList.remove('hide'); } };
+  iv.onerror = () => { $('b-q1').classList.remove('hide'); iv.classList.add('hide'); };
+  iv.play().catch(() => { $('b-q1').classList.remove('hide'); }); // if the phone blocks it, the button is there
 }
 $('b-q1').onclick = async () => { try { await question(); } catch (e) { err(e.message); } };
 
