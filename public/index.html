@@ -25,9 +25,8 @@
   .card p { margin: 0 0 10px; font-size: 16px; line-height: 1.4; }
   input { width: 100%; font: inherit; font-size: 17px; padding: 12px; border: 4px solid var(--ink); border-radius: 10px; background: #fff; margin-bottom: 10px; }
   input:focus { outline: 3px solid var(--yel); }
-  .scn-row { display: flex; gap: 12px; align-items: flex-start; }
-  .scn-row p { flex: 1; min-width: 0; margin: 0; }
-  #iv { width: 42%; max-width: 190px; flex: none; position: sticky; top: 8px; background: var(--cream); }
+  .scn-row { display: block; }
+  #iv { display: block; margin: 0 auto 12px; height: 36vh; max-height: 320px; width: auto; max-width: 70%; background: transparent; }
   .btn { display: block; width: 100%; font: inherit; font-weight: 900; font-size: 19px; text-transform: uppercase; letter-spacing: .03em; padding: 14px; border: 4px solid var(--ink); border-radius: 12px; background: var(--yel); color: var(--ink); box-shadow: 0 6px 0 var(--ink); cursor: pointer; margin: 0 0 14px; }
   .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
   .btn.red { background: var(--red); color: #fff; }
@@ -262,12 +261,30 @@ async function scenario() {
   $('b-q1').classList.remove('hide');
   show('s-scn');
   if (!q.intro) return;
-  // A character walks in, says their line, and the questions start by themselves.
+  // A character walks in above the scenario and says their line, then people get time to read.
   $('b-q1').classList.add('hide'); iv.classList.remove('hide');
-  iv.src = '/api/crystal/intro'; iv.controls = false; iv.oncontextmenu = e => e.preventDefault();
-  iv.onended = () => readTime(q.scenario);
-  iv.onerror = () => { $('b-q1').classList.remove('hide'); iv.classList.add('hide'); };
-  iv.play().catch(() => { $('b-q1').classList.remove('hide'); }); // if the phone blocks it, the button is there
+  let done = false, guard = null;
+  const finish = () => { if (done) return; done = true; clearTimeout(guard); iv.pause(); readTime(q.scenario); };
+  const tapSkip = () => {
+    if (done) return;
+    const b = $('b-q1'); b.textContent = 'Tap to play'; b.classList.remove('hide');
+    b.onclick = () => { b.classList.add('hide'); iv.play().catch(finish); };
+  };
+  try {
+    // Load the whole clip first (it's small) so phones can't stall part-way through streaming it.
+    const r = await fetch('/api/crystal/intro', { credentials: 'same-origin' });
+    if (!r.ok) throw new Error('no intro');
+    const blob = new Blob([await r.arrayBuffer()], { type: 'video/mp4' });
+    if (iv.dataset.u) URL.revokeObjectURL(iv.dataset.u);
+    iv.dataset.u = URL.createObjectURL(blob); iv.src = iv.dataset.u;
+  } catch (_) { return finish(); }
+  iv.controls = false; iv.muted = false; iv.oncontextmenu = e => e.preventDefault();
+  iv.onended = finish; iv.onerror = finish; iv.onplay = () => { if (!done) $('b-q1').classList.add('hide'); };
+  iv.onpause = () => { if (!done && !iv.ended) tapSkip(); }; // phone paused it: let them carry on
+  let lastT = -1;
+  const watch = setInterval(() => { if (done) return clearInterval(watch); if (iv.currentTime === lastT && !iv.paused) tapSkip(); lastT = iv.currentTime; }, 4000);
+  iv.onloadedmetadata = () => { guard = setTimeout(finish, (iv.duration + 5) * 1000); };
+  iv.play().catch(tapSkip); // if the phone blocks it, a button is there
 }
 $('b-q1').onclick = async () => { try { await question(); } catch (e) { err(e.message); } };
 
