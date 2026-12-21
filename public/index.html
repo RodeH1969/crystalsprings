@@ -26,7 +26,9 @@
   input { width: 100%; font: inherit; font-size: 17px; padding: 12px; border: 4px solid var(--ink); border-radius: 10px; background: #fff; margin-bottom: 10px; }
   input:focus { outline: 3px solid var(--yel); }
   .scn-row { display: block; }
-  #iv { display: block; margin: 0 auto 12px; height: 36vh; max-height: 320px; width: auto; max-width: 70%; background: transparent; }
+  .ivw { position: relative; width: fit-content; max-width: 70%; margin: 0 auto 12px; }
+  #iv { display: block; height: 36vh; max-height: 320px; width: auto; max-width: 100%; }
+  #iv-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #e63a2e; color: #fff; border: 3px solid #111; border-radius: 12px; padding: 14px 18px; font: 900 18px/1 inherit; font-family: inherit; box-shadow: 0 4px 0 #111; cursor: pointer; white-space: nowrap; }
   .btn { display: block; width: 100%; font: inherit; font-weight: 900; font-size: 19px; text-transform: uppercase; letter-spacing: .03em; padding: 14px; border: 4px solid var(--ink); border-radius: 12px; background: var(--yel); color: var(--ink); box-shadow: 0 6px 0 var(--ink); cursor: pointer; margin: 0 0 14px; }
   .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
   .btn.red { background: var(--red); color: #fff; }
@@ -120,7 +122,7 @@
 
   <div id="s-scn" class="hide">
     <div class="card"><h2>The scenario</h2>
-      <div class="scn-row"><video id="iv" class="hide" playsinline preload="auto" disablepictureinpicture></video><p id="scn-t" style="white-space:pre-line"></p></div>
+      <div class="scn-row"><div id="ivw" class="ivw hide"><video id="iv" playsinline webkit-playsinline preload="auto" disablepictureinpicture></video><button id="iv-play" class="hide" type="button">&#9654; Tap to play</button></div><p id="scn-t" style="white-space:pre-line"></p></div>
     </div>
     <p class="count" style="justify-content:center">5 questions. 30 seconds each. One go only.</p>
     <button class="btn red" id="b-q1">Start question 1</button>
@@ -257,20 +259,24 @@ function readTime(text) {
 async function scenario() {
   const q = await api('/api/crystal/peek-scenario');
   $('scn-t').textContent = q.scenario;
-  const iv = $('iv'); iv.classList.add('hide'); iv.pause(); clearInterval(readTimer);
+  const iv = $('iv'), ivw = $('ivw'), ip = $('iv-play');
+  ivw.classList.add('hide'); ip.classList.add('hide'); iv.pause(); clearInterval(readTimer);
   $('b-q1').textContent = 'Start question 1'; $('b-q1').onclick = async () => { try { await question(); } catch (e) { err(e.message); } };
   $('b-q1').classList.remove('hide');
   show('s-scn');
   if (!q.intro) return;
   // A character walks in above the scenario and says their line, then people get time to read.
-  $('b-q1').classList.add('hide'); iv.classList.remove('hide');
-  let done = false, guard = null;
-  const finish = () => { if (done) return; done = true; clearTimeout(guard); iv.pause(); readTime(q.scenario); };
-  const tapSkip = () => {
+  $('b-q1').classList.add('hide'); ivw.classList.remove('hide');
+  let done = false, guard = null, skipT = null;
+  const finish = () => { if (done) return; done = true; clearTimeout(guard); clearTimeout(skipT); ip.classList.add('hide'); iv.pause(); readTime(q.scenario); };
+  // Phones won't start a video with sound by themselves, so a big tap-to-play sits on the picture.
+  const needTap = () => {
     if (done) return;
-    const b = $('b-q1'); b.textContent = 'Tap to play'; b.classList.remove('hide');
-    b.onclick = () => { b.classList.add('hide'); iv.play().catch(finish); };
+    ip.classList.remove('hide');
+    clearTimeout(skipT);
+    skipT = setTimeout(() => { if (done) return; const b = $('b-q1'); b.textContent = 'Skip and start question 1'; b.onclick = async () => { finish(); try { await question(); } catch (e) { err(e.message); } }; b.classList.remove('hide'); }, 8000);
   };
+  ip.onclick = () => { ip.classList.add('hide'); iv.play().catch(needTap); };
   try {
     // Load the whole clip first (it's small) so phones can't stall part-way through streaming it.
     const r = await fetch('/api/crystal/intro', { credentials: 'same-origin' });
@@ -280,12 +286,12 @@ async function scenario() {
     iv.dataset.u = URL.createObjectURL(blob); iv.src = iv.dataset.u;
   } catch (_) { return finish(); }
   iv.controls = false; iv.muted = false; iv.oncontextmenu = e => e.preventDefault();
-  iv.onended = finish; iv.onerror = finish; iv.onplay = () => { if (!done) $('b-q1').classList.add('hide'); };
-  iv.onpause = () => { if (!done && !iv.ended) tapSkip(); }; // phone paused it: let them carry on
+  iv.onended = finish; iv.onerror = finish;
+  iv.onplaying = () => { ip.classList.add('hide'); clearTimeout(skipT); $('b-q1').classList.add('hide'); clearTimeout(guard); guard = setTimeout(finish, ((iv.duration || 10) - iv.currentTime + 5) * 1000); };
+  iv.onpause = () => { if (!done && !iv.ended) needTap(); };
   let lastT = -1;
-  const watch = setInterval(() => { if (done) return clearInterval(watch); if (iv.currentTime === lastT && !iv.paused) tapSkip(); lastT = iv.currentTime; }, 4000);
-  iv.onloadedmetadata = () => { guard = setTimeout(finish, (iv.duration + 5) * 1000); };
-  iv.play().catch(tapSkip); // if the phone blocks it, a button is there
+  const watch = setInterval(() => { if (done) return clearInterval(watch); if (!iv.paused && iv.currentTime === lastT) needTap(); lastT = iv.currentTime; }, 4000);
+  iv.play().catch(needTap);
 }
 $('b-q1').onclick = async () => { try { await question(); } catch (e) { err(e.message); } };
 
