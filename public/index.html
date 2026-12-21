@@ -261,22 +261,17 @@ async function scenario() {
   $('scn-t').textContent = q.scenario;
   const iv = $('iv'), ivw = $('ivw'), ip = $('iv-play');
   ivw.classList.add('hide'); ip.classList.add('hide'); iv.pause(); clearInterval(readTimer);
+  $('scn-t').classList.remove('hide');
   $('b-q1').textContent = 'Start question 1'; $('b-q1').onclick = async () => { try { await question(); } catch (e) { err(e.message); } };
   $('b-q1').classList.remove('hide');
+  if (!q.intro) return show('s-scn');
+  // Tap play, the character walks in and says their line, then the scenario shows and people get time to read.
+  $('scn-t').classList.add('hide'); $('b-q1').classList.add('hide');
+  ivw.classList.remove('hide'); ip.textContent = '\u25B6 Play to get today\u2019s scenario'; ip.classList.remove('hide');
   show('s-scn');
-  if (!q.intro) return;
-  // A character walks in above the scenario and says their line, then people get time to read.
-  $('b-q1').classList.add('hide'); ivw.classList.remove('hide');
-  let done = false, guard = null, skipT = null;
-  const finish = () => { if (done) return; done = true; clearTimeout(guard); clearTimeout(skipT); ip.classList.add('hide'); iv.pause(); readTime(q.scenario); };
-  // Phones won't start a video with sound by themselves, so a big tap-to-play sits on the picture.
-  const needTap = () => {
-    if (done) return;
-    ip.classList.remove('hide');
-    clearTimeout(skipT);
-    skipT = setTimeout(() => { if (done) return; const b = $('b-q1'); b.textContent = 'Skip and start question 1'; b.onclick = async () => { finish(); try { await question(); } catch (e) { err(e.message); } }; b.classList.remove('hide'); }, 8000);
-  };
-  ip.onclick = () => { ip.classList.add('hide'); iv.play().catch(needTap); };
+  let done = false, guard = null;
+  const finish = () => { if (done) return; done = true; clearTimeout(guard); ip.classList.add('hide'); iv.pause(); $('scn-t').classList.remove('hide'); readTime(q.scenario); };
+  ip.onclick = () => { ip.classList.add('hide'); iv.play().catch(() => { ip.textContent = '\u25B6 Tap to play'; ip.classList.remove('hide'); }); };
   try {
     // Load the whole clip first (it's small) so phones can't stall part-way through streaming it.
     const r = await fetch('/api/crystal/intro', { credentials: 'same-origin' });
@@ -287,11 +282,8 @@ async function scenario() {
   } catch (_) { return finish(); }
   iv.controls = false; iv.muted = false; iv.oncontextmenu = e => e.preventDefault();
   iv.onended = finish; iv.onerror = finish;
-  iv.onplaying = () => { ip.classList.add('hide'); clearTimeout(skipT); $('b-q1').classList.add('hide'); clearTimeout(guard); guard = setTimeout(finish, ((iv.duration || 10) - iv.currentTime + 5) * 1000); };
-  iv.onpause = () => { if (!done && !iv.ended) needTap(); };
-  let lastT = -1;
-  const watch = setInterval(() => { if (done) return clearInterval(watch); if (!iv.paused && iv.currentTime === lastT) needTap(); lastT = iv.currentTime; }, 4000);
-  iv.play().catch(needTap);
+  iv.onplaying = () => { ip.classList.add('hide'); clearTimeout(guard); guard = setTimeout(finish, ((iv.duration || 10) - iv.currentTime + 5) * 1000); };
+  iv.onpause = () => { if (!done && !iv.ended) { ip.textContent = '\u25B6 Tap to play'; ip.classList.remove('hide'); } };
 }
 $('b-q1').onclick = async () => { try { await question(); } catch (e) { err(e.message); } };
 
