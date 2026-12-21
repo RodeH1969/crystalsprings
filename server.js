@@ -42,7 +42,7 @@ function crystalReadCookie(req) {
 function requireCrystal(req, res, next) {
   const u = crystalReadCookie(req);
   if (!u) return res.status(401).json({ error: 'Not signed in.' });
-  req.crystalUser = { name: u.name, email: u.email, admin: u.admin };
+  req.crystalUser = { name: u.name, email: u.email, admin: u.admin, demo: u.admin || u.email.startsWith('guest:') };
   next();
 }
 // Guests: 50 codes worked out from the password (nothing stored). Guest N signs in with code N. Admin can see the list.
@@ -133,8 +133,8 @@ const cqWeek = () => { const m = cqMonday(cqToday()); return cqLaunched().filter
 // The level the boards show by default: this week's, else the latest one that has opened.
 const cqCurrentLevel = () => { const w = cqWeek(); if (w.length) return cqLevelOf(w[0]); const l = cqLaunched(); return l.length ? cqLevelOf(l[l.length - 1]) : null; };
 // One person = one email. name_key holds the lowercase email (admin demo plays get an 'admin:' prefix).
-const cqKey = req => (req.crystalUser.admin ? 'admin:' : '') + req.crystalUser.email;
-const cqPlayable = req => (req.crystalUser.admin ? crystalQuizzes : cqWeek());
+const cqKey = req => (req.crystalUser.demo ? 'admin:' : '') + req.crystalUser.email;
+const cqPlayable = req => (req.crystalUser.demo ? crystalQuizzes : cqWeek());
 const cqById = id => crystalQuizzes.find(q => q.id === id);
 const cqTeaserFile = id => path.join(__dirname, 'data', 'crystal', 'teaser-' + id + '.jpg');
 // Crystal Springs CTS has its own separate Supabase project (not shared with anything else).
@@ -196,7 +196,7 @@ async function cqForfeit(att, quiz) {
   await cqFinish(att, quiz);
 }
 async function cqForfeitOpen(req) {
-  if (req.crystalUser.admin) return;
+  if (req.crystalUser.demo) return;
   const { data, error } = await cqTable().select('*').eq('name_key', cqKey(req)).not('started_at', 'is', null).is('finished_at', null);
   if (error) throw error;
   for (const att of data) { const quiz = cqById(att.quiz_id); if (quiz) await cqForfeit(att, quiz); }
@@ -222,7 +222,7 @@ app.get('/api/crystal/today', requireCrystal, cqWrap(async (req, res) => {
   levels.forEach(l => { l.complete = l.stages.every(x => x.state === 'done'); });
   const nxt = crystalQuizzes.find(q => cqLevelStart(cqLevelOf(q)) > cqToday());
   const teaser = nxt && fs.existsSync(cqTeaserFile(nxt.id)) ? { id: nxt.id, launch: cqLevelStart(cqLevelOf(nxt)) } : null;
-  res.json({ levels, nextOpen: cqLevelStart((levelNums.length ? Math.max(...levelNums) : 0) + 1), teaser, nextLaunch: nxt ? cqLevelStart(cqLevelOf(nxt)) : null, admin: !!req.crystalUser.admin, weekend: cqWeekend() && !req.crystalUser.admin });
+  res.json({ levels, nextOpen: cqLevelStart((levelNums.length ? Math.max(...levelNums) : 0) + 1), teaser, nextLaunch: nxt ? cqLevelStart(cqLevelOf(nxt)) : null, admin: !!req.crystalUser.admin, demo: !!req.crystalUser.demo, weekend: cqWeekend() && !req.crystalUser.demo && !req.crystalUser.admin });
 }));
 
 app.get('/api/crystal/teaser/:id', requireCrystal, cqWrap(async (req, res) => {
@@ -245,9 +245,9 @@ app.get('/api/crystal/video', requireCrystal, cqWrap(async (req, res) => {
 }));
 
 app.post('/api/crystal/watch', requireCrystal, cqWrap(async (req, res) => {
-  const quiz = (cqWeekend() && !req.crystalUser.admin ? [] : cqPlayable(req)).find(q => q.id === Number(req.body && req.body.quizId));
+  const quiz = (cqWeekend() && !req.crystalUser.demo ? [] : cqPlayable(req)).find(q => q.id === Number(req.body && req.body.quizId));
   if (!quiz) return res.status(404).json({ error: cqWeekend() ? 'Back Monday.' : 'That episode isn’t available.' });
-  if (req.crystalUser.admin) { // demo mode: always a clean run
+  if (req.crystalUser.demo) { // demo mode: always a clean run
     const { error: de } = await cqTable().delete().eq('name_key', cqKey(req)).eq('quiz_id', quiz.id);
     if (de) throw de;
     const { error: de2 } = await cqTable().delete().eq('name_key', cqKey(req)).is('finished_at', null);
