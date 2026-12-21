@@ -123,10 +123,16 @@ const cqWeekend = () => { const d = new Date(cqToday() + 'T12:00:00Z').getUTCDay
 const cqLevelOf = q => Math.ceil(q.id / CQ_PER_LEVEL);
 const cqStageOf = q => ((q.id - 1) % CQ_PER_LEVEL) + 1;
 const cqAddDays = (day, n) => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-// Level 1 opens on the Monday of the first quiz's launch date; each later level opens a week after the last unless set below.
-// Set a level's opening Monday here when it is not simply a week after the one before (e.g. the SSKB Christmas break).
+// Level 1 opens on the date the admin sets with "Start for staff" (nothing is on for staff until then).
+// Each later level opens a week after the last unless set below (e.g. the SSKB Christmas break).
 const CQ_LEVEL_OPENS = { 2: '2027-01-04' };
-const cqLevelStart = level => CQ_LEVEL_OPENS[level] || (level <= 1 ? cqMonday(crystalQuizzes[0].launch) : cqAddDays(cqLevelStart(level - 1), 7));
+const CQ_NEVER = '9999-12-31';
+const cqStart = { v: null }; // the staff start date, kept in the database (row '_setting:start')
+const cqLevelStart = level => {
+  if (!cqStart.v) return CQ_NEVER;
+  if (level <= 1) return cqStart.v;
+  return CQ_LEVEL_OPENS[level] || cqAddDays(cqLevelStart(level - 1), 7);
+};
 const cqLaunched = () => crystalQuizzes.filter(q => cqLevelStart(cqLevelOf(q)) <= cqToday());
 // This week's level: every stage of it is playable from Monday to Friday.
 const cqWeek = () => { const m = cqMonday(cqToday()); return cqLaunched().filter(q => cqLevelStart(cqLevelOf(q)) >= m); };
@@ -140,6 +146,18 @@ const cqTeaserFile = id => path.join(__dirname, 'data', 'crystal', 'teaser-' + i
 // Crystal Springs CTS has its own separate Supabase project (not shared with anything else).
 const crystalDb = createClient(process.env.SUPABASE_URL || 'http://localhost', process.env.SUPABASE_KEY || 'missing');
 const cqTable = () => crystalDb.from('strata_crystal_attempts');
+async function cqLoadStart() {
+  try {
+    const { data, error } = await cqTable().select('name').eq('name_key', '_setting:start').limit(1);
+    if (!error) cqStart.v = data && data[0] && /^\d{4}-\d{2}-\d{2}$/.test(data[0].name) ? data[0].name : null;
+  } catch (_) {}
+}
+async function cqSetStart(date) {
+  await cqTable().delete().eq('name_key', '_setting:start');
+  if (date) { const { error } = await cqTable().insert({ day: cqToday(), name: date, name_key: '_setting:start', quiz_id: 0 }); if (error) throw error; }
+  cqStart.v = date || null;
+}
+cqLoadStart(); setInterval(cqLoadStart, 30000);
 const cqWrap = fn => async (req, res) => {
   try { await fn(req, res); }
   catch (e) { console.error('crystal:', e.message || e); res.status(500).json({ error: 'Something went wrong. Try again. [' + String((e && e.message) || e).slice(0, 120) + ']' }); }
@@ -221,8 +239,9 @@ app.get('/api/crystal/today', requireCrystal, cqWrap(async (req, res) => {
   }));
   levels.forEach(l => { l.complete = l.stages.every(x => x.state === 'done'); });
   const nxt = crystalQuizzes.find(q => cqLevelStart(cqLevelOf(q)) > cqToday());
-  const teaser = nxt && fs.existsSync(cqTeaserFile(nxt.id)) ? { id: nxt.id, launch: cqLevelStart(cqLevelOf(nxt)) } : null;
-  res.json({ levels, nextOpen: cqLevelStart((levelNums.length ? Math.max(...levelNums) : 0) + 1), teaser, nextLaunch: nxt ? cqLevelStart(cqLevelOf(nxt)) : null, admin: !!req.crystalUser.admin, demo: !!req.crystalUser.demo, weekend: cqWeekend() && !req.crystalUser.demo && !req.crystalUser.admin });
+  const teaser = nxt && cqLevelStart(cqLevelOf(nxt)) !== CQ_NEVER && fs.existsSync(cqTeaserFile(nxt.id)) ? { id: nxt.id, launch: cqLevelStart(cqLevelOf(nxt)) } : null;
+  const nOpen = cqLevelStart((levelNums.length ? Math.max(...levelNums) : 0) + 1);
+  res.json({ levels, nextOpen: nOpen === CQ_NEVER ? null : nOpen, teaser, nextLaunch: nxt && cqLevelStart(cqLevelOf(nxt)) !== CQ_NEVER ? cqLevelStart(cqLevelOf(nxt)) : null, admin: !!req.crystalUser.admin, startDate: req.crystalUser.admin ? cqStart.v : undefined, demo: !!req.crystalUser.demo, weekend: cqWeekend() && !req.crystalUser.demo && !req.crystalUser.admin });
 }));
 
 app.get('/api/crystal/teaser/:id', requireCrystal, cqWrap(async (req, res) => {
@@ -340,10 +359,19 @@ async function cqBoards(me, wantLevel) {
 // Admin only: who has played, newest first (for knowing who took part each day).
 app.get('/api/crystal/players', requireCrystal, cqWrap(async (req, res) => {
   if (!req.crystalUser.admin) return res.status(403).json({ error: 'No.' });
-  const { data, error } = await cqTable().select('name,name_key,quiz_id,day,score,finished_at,created_at').not('name_key', 'like', 'admin:%')
+  const { data, error } = await cqTable().select('name,name_key,quiz_id,day,score,finished_at,created_at').not('name_key', 'like', 'admin:%').not('name_key', 'like', '_setting:%')
     .order('created_at', { ascending: false }).limit(500);
   if (error) throw error;
   res.json(data.map(r => { const q = cqById(r.quiz_id); return { name: r.name, email: r.name_key, quizId: r.quiz_id, level: q ? cqLevelOf(q) : null, stage: q ? cqStageOf(q) : null, day: r.day, score: r.finished_at ? r.score : null }; }));
+}));
+
+// Admin only: set the day the first level opens for staff (or clear it).
+app.post('/api/crystal/start-date', requireCrystal, cqWrap(async (req, res) => {
+  if (!req.crystalUser.admin) return res.status(403).json({ error: 'No.' });
+  const d = req.body && req.body.date ? String(req.body.date) : '';
+  if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return res.status(400).json({ error: 'Bad date.' });
+  await cqSetStart(d || null);
+  res.json({ ok: true, startDate: cqStart.v });
 }));
 
 // Admin only: wipe one person's attempt at one stage so they can play it again.

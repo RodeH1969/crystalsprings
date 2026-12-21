@@ -184,7 +184,7 @@ async function home() {
   const left = all.filter(e => e.state !== 'done').length;
   $('home-p').textContent = today.demo ? 'Demo mode. Pick any stage, replay any time. You’re kept off the leaderboards.'
     : today.weekend ? 'Back Monday.'
-    : !today.levels.length ? (today.nextOpen ? 'Nothing on right now. The next level opens ' + dlong(today.nextOpen, 1) + '.' : 'Nothing on yet.')
+    : !today.levels.length ? (today.nextOpen ? 'Nothing on right now. The next level opens ' + dlong(today.nextOpen, 1) + '.' : 'Not started yet.')
     : left ? 'Welcome to Crystal Springs CTS. This is Level ' + today.levels[0].level + ', the week of ' + dlong(today.levels[0].start) + '. Five stages, each one an episode and a quiz.\n\nWatch each episode all the way through and the quiz starts straight away. Play the stages as fast as you like, Monday to Friday this week. You get one go at each stage, so if you leave a quiz part-way it’s scored as it stands.\n\nStage 5 is the finale and counts double. Top of the level board is the Champ, and the top 3 win a coffee voucher.\n\nLevel ' + (today.levels[0].level + 1) + ' opens ' + dlong(today.nextOpen, 1) + '. Good luck!'
     : 'You’ve done every stage open so far.';
   const box = $('eps'); box.innerHTML = '';
@@ -376,6 +376,15 @@ async function loadPlayers() {
   if (!today || !today.admin) return box.classList.add('hide');
   try {
     const list = await api('/api/crystal/players'), out = $('plist'); out.innerHTML = '';
+    const sb = document.createElement('div'); sb.style.marginBottom = '14px';
+    const sl = document.createElement('p'); sl.style.fontWeight = '900'; sl.textContent = today.startDate ? 'Staff start: ' + dlong(today.startDate, 1) : 'Staff start: not set (nothing is on for staff)';
+    const di = document.createElement('input'); di.type = 'date'; di.value = today.startDate || new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Brisbane' });
+    const setb = document.createElement('button'); setb.className = 'link'; setb.textContent = 'Set start date';
+    const clr = document.createElement('button'); clr.className = 'link'; clr.textContent = 'Clear'; clr.style.marginLeft = '12px';
+    const sendStart = async d => { try { await api('/api/crystal/start-date', { date: d }); await home(); } catch (z) { err(z.message); } };
+    setb.onclick = () => { if (di.value && confirm('Staff can start Level 1 on ' + dlong(di.value, 1) + '. OK?')) sendStart(di.value); };
+    clr.onclick = () => { if (confirm('Stop staff play and clear the start date?')) sendStart(''); };
+    sb.append(sl, di, setb, clr); out.appendChild(sb);
     if (!list.length) out.innerHTML = '<p>Nobody yet.</p>';
     let day = '';
     list.forEach(p => {
